@@ -4,6 +4,8 @@ import Libp2pAsm.Spec.Kernel.Words
 
 namespace Libp2pAsm.Spec.Kernel
 
+open _root_.QuicAsm.Spec
+
 def rawLimitsBytes : Nat := 488
 
 def decodeLimits (bs : Array UInt8) : Except Nat Limits := do
