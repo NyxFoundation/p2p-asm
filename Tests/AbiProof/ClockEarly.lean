@@ -3,7 +3,10 @@ import CodecAsm.Codegen.Input
 
 namespace Libp2pAsm.Tests.AbiProof.Clock
 
-open Rv64 _root_.CodecAsm.Rv64.Logic Refinement.AsmCodec Refinement.Clock
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic
+open CodecAsm.Refinement.AsmCodec
+open _root_.Libp2pAsm.Refinement.Clock
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000

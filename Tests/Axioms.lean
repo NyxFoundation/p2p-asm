@@ -24,21 +24,21 @@ run_cmd do
         unless allowed.contains dependency do
           throwError "Unexpected proof dependency in {name}: {dependency}"
 
-#print axioms CodecAsm.Refinement.Codec.Der.decode_bounds
-#print axioms CodecAsm.Refinement.Codec.Der.encode_overflow
-#print axioms CodecAsm.Refinement.Codec.Der.context_zero
+#print axioms CryptoAsm.Refinement.Codec.Der.decode_bounds
+#print axioms CryptoAsm.Refinement.Codec.Der.encode_overflow
+#print axioms CryptoAsm.Refinement.Codec.Der.context_zero
 
-#print axioms Libp2pAsm.Spec.Limits.defaults_valid
-#print axioms Libp2pAsm.Spec.Limits.defaults_reservations
+#print axioms QuicAsm.Spec.Limits.defaults_valid
+#print axioms QuicAsm.Spec.Limits.defaults_reservations
 
 #print axioms CodecAsm.Rv64.SAsm.Cond.neg_neg
 #print axioms CodecAsm.Rv64.SAsm.Stmt.flatten_length
 #print axioms CodecAsm.Rv64.State.getReg_setReg_same
 #print axioms CodecAsm.Rv64.State.getReg_setReg_other
-#print axioms Libp2pAsm.Refinement.addWords_sequence_correct
-#print axioms Libp2pAsm.Refinement.addWords_run_correct
-#print axioms Libp2pAsm.Refinement.buffer_bounds
-#print axioms Libp2pAsm.Refinement.resolveBuffer_sound
+#print axioms CodecAsm.Refinement.addWords_sequence_correct
+#print axioms CodecAsm.Refinement.addWords_run_correct
+#print axioms CodecAsm.Tests.AbiProof.buffer_bounds
+#print axioms CodecAsm.Tests.AbiProof.resolveBuffer_sound
 #print axioms CryptoAsm.Spec.Crypto.SHA256.hash
 #print axioms CryptoAsm.Spec.Crypto.SHA512.hash
 #print axioms CryptoAsm.Spec.Crypto.HMAC.sha256
