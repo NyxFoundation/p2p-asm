@@ -3,10 +3,10 @@ import Libp2pAsm.Codegen.Protocols
 import CodecAsm.Rv64.Encoding
 
 namespace CertificateUnit
-open QuicAsm.Spec.Identity.X509
+open CryptoAsm.Spec.Identity.X509
 
 private def tlv (tag : Nat) (body : List UInt8) : List UInt8 :=
-  let length := Spec.Codec.Der.significantBytes body.length
+  let length := _root_.CryptoAsm.Asm.Codec.Der.significantBytes body.length
   [tag.toUInt8] ++
     (if body.length < 128 then [body.length.toUInt8] else (128+length.length).toUInt8 :: length) ++ body
 

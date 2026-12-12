@@ -12,7 +12,7 @@ open _root_.CodecAsm.Asm.Crypto.Util
 open Libp2pAsm.Asm
 abbrev imm (n : Nat) : BitVec 12 := BitVec.ofNat 12 n
 abbrev ins := SAsm.Stmt.block
-abbrev seq := sequence
+abbrev seq := CodecAsm.Asm.sequence
 abbrev empty : SAsm.Stmt := ins []
 
 def temps : List Reg := [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x28,.x29,.x30,.x31]
