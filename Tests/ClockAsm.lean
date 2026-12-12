@@ -8,7 +8,7 @@ namespace ClockAsm
 open _root_.CodecAsm.Rv64
 open _root_.Libp2pAsm.Spec.Clock
 
-def stateWords (s : Spec.Clock.State) : List CodecAsm.Rv64.Word :=
+def stateWords (s : _root_.Libp2pAsm.Spec.Clock.State) : List CodecAsm.Rv64.Word :=
   [BitVec.ofNat 64 s.mode, BitVec.ofNat 64 s.afterNs,
    BitVec.ofInt 64 s.seconds, BitVec.ofNat 64 s.nanos]
 
@@ -16,8 +16,8 @@ def sampleWords (s : Sample) : List CodecAsm.Rv64.Word :=
   [BitVec.ofNat 64 s.sourceStatus, BitVec.ofNat 64 s.beforeNs,
    BitVec.ofNat 64 s.afterNs, BitVec.ofInt 64 s.seconds, BitVec.ofNat 64 s.nanos]
 
-def initial (s : Spec.Clock.State) (sample : Sample) (drift span : Nat) : _root_.CodecAsm.Rv64.State :=
-  let data := Codegen.wordBytes (stateWords s ++ [0xcafed00d] ++ sampleWords sample)
+def initial (s : _root_.Libp2pAsm.Spec.Clock.State) (sample : Sample) (drift span : Nat) : _root_.CodecAsm.Rv64.State :=
+  let data := _root_.CodecAsm.Codegen.wordBytes (stateWords s ++ [0xcafed00d] ++ sampleWords sample)
   let m : CodecAsm.Rv64.Memory := { regions := #[
     { base := 0x20000, bytes := data.data.extract 0 40, writable := true },
     { base := 0x20028, bytes := data.data.extract 40 80, writable := false }] }
@@ -29,15 +29,15 @@ def initial (s : Spec.Clock.State) (sample : Sample) (drift span : Nat) : _root_
   (((machine.setReg .x10 0x20000).setReg .x11 0x20028).setReg .x12
     (BitVec.ofNat 64 drift)).setReg .x13 (BitVec.ofNat 64 span)
 
-def compare (s : Spec.Clock.State) (sample : Sample) (drift span : Nat) : IO Unit := do
-  let .ok code := Asm.checkClock.lower | throw (IO.userError "Clock lowering failed.")
+def compare (s : _root_.Libp2pAsm.Spec.Clock.State) (sample : Sample) (drift span : Nat) : IO Unit := do
+  let .ok code := _root_.Libp2pAsm.Asm.checkClock.lower | throw (IO.userError "Clock lowering failed.")
   let input := initial s sample drift span
   let .ok result := runUntil { base := 0x10000, code } 0 256 input
     | throw (IO.userError "Clock ASM trapped.")
   let (status, expected) := update s sample drift span
   unless result.state.getReg .x10 == BitVec.ofNat 64 status.code do
     throw (IO.userError s!"Clock status mismatch: {repr s}, {repr sample}, {drift}/{span}")
-  let expectedBytes := (Codegen.wordBytes (stateWords expected ++ [0xcafed00d])).data
+  let expectedBytes := (_root_.CodecAsm.Codegen.wordBytes (stateWords expected ++ [0xcafed00d])).data
   let expectedMemory := input.memory.regions.modify 0 (fun r => { r with bytes := expectedBytes })
   let snapshot := fun (regions : Array CodecAsm.Rv64.Region) => regions.map fun r => (r.base, r.bytes, r.writable)
   unless snapshot result.state.memory.regions == snapshot expectedMemory do
