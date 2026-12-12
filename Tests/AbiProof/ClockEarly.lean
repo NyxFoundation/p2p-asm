@@ -1,11 +1,9 @@
-import Tests.AbiProof.ClockAxioms
-import Tests.AbiProof.Axioms
 import Libp2pAsm.Refinement.Clock.EarlyContract
-import CodecAsm.Codegen.Input
+import Libp2pAsm.Codegen.Input
 
-namespace AbiProof.Clock
+namespace Libp2pAsm.Tests.AbiProof.Clock
 
-open CodecAsm.Rv64 Rv64.Logic Refinement.CodecAsm.Refinement.AsmCodec Refinement.Clock
+open Rv64 Rv64.Logic Refinement.AsmCodec Refinement.Clock
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
@@ -13,15 +11,15 @@ set_option maxHeartbeats 2000000
 def bytes (old : RawState) : Array UInt8 :=
   (Codegen.wordBytes [old.mode, old.afterNs, old.seconds, old.nanos]).data
 
-def entry (old : RawState) (drift span : CodecAsm.Rv64.Word) : CodecAsm.Rv64.State :=
-  let s : CodecAsm.Rv64.State := { pc := 524288, memory := heap 131072 (bytes old) true [] }
+def entry (old : RawState) (drift span : Word) : State :=
+  let s : State := { pc := 524288, memory := heap 131072 (bytes old) true [] }
   (((s.setReg .x1 525104).setReg .x10 131072).setReg .x11 18446744073709551615).setReg .x12 drift
     |>.setReg .x13 span
 
 theorem bytes_size (old : RawState) : (bytes old).size = 32 := by
   simp [bytes, Codegen.wordBytes, List.range_succ, List.foldl]
 
-theorem invocation (old : RawState) (drift span : CodecAsm.Rv64.Word) :
+theorem invocation (old : RawState) (drift span : Word) :
     Invocation program (relocated program 524288) 524288 ((entry old drift span).getReg .x1) 0
       (entry old drift span).memory := by
   refine ⟨⟨?_, by decide, by decide, by decide, ?_⟩,
@@ -66,4 +64,4 @@ theorem stopped_ignores_nanos_and_sample : ReadOnlyReturn (relocated program 524
   exact (stopped_embedded _ _ 0 _ stopped sample (invocation stopped 10 1) rfl
     stopped_owned (by decide) (by decide) (by decide) (by decide)).1
 
-end AbiProof.Clock
+end Libp2pAsm.Tests.AbiProof.Clock
