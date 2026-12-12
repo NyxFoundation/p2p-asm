@@ -4,8 +4,8 @@ import Libp2pAsm.Refinement.Clock.SpecGuards
 
 namespace Libp2pAsm.Refinement.Clock
 
-open _root_.CodecAsm._root_.CodecAsm.Rv64
-open _root_.CodecAsm._root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec
 
 def sampleStatus (old : RawState) (sample : RawSample) (drift span : CodecAsm.Rv64.Word) : CodecAsm.Rv64.Word :=
   if monotonicBad old sample then 2 else if wallBad sample span then 1 else checkedStatus old sample drift

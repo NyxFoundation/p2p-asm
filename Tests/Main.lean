@@ -72,16 +72,16 @@ def main : IO Unit := do
   testMemory
   testEncoding
   Machine.run
-  Limits.run
+  Libp2pAsm.Tests.Limits.run
   Clock.run
   ClockAsm.run
-  Codec.run
-  Der.run
-  Identity.run
-  CertificateTime.run
-  CertificateAlgorithms.run
+  CodecAsm.Tests.Codec.run
+  CryptoAsm.Tests.Der.run
+  CryptoAsm.Tests.Identity.run
+  CryptoAsm.Tests.CertificateTime.run
+  CryptoAsm.Tests.CertificateAlgorithms.run
   CertificateUnit.run
-  AsmCodec.run
-  Buffer.run
-  Crypto.run
-  Connection.run
+  CodecAsm.Tests.AsmCodec.run
+  CodecAsm.Tests.Buffer.run
+  CryptoAsm.Tests.Crypto.run
+  QuicAsm.Tests.Connection.run

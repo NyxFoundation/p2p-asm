@@ -4,7 +4,7 @@ import CodecAsm.Codegen.Input
 
 namespace Libp2pAsm.Tests.AbiProof
 
-open CodecAsm.Rv64 CodecAsm._root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec CodecAsm.Refinement.AsmBuffer CodecAsm.Spec.Abi
+open CodecAsm.Rv64 _root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec CodecAsm.Refinement.AsmBuffer CodecAsm.Spec.Abi
 
 set_option maxRecDepth 8192
 set_option maxHeartbeats 2000000

@@ -1,7 +1,7 @@
 import Libp2pAsm.Refinement.Clock.Programs
 import CodecAsm.Refinement.AsmCodec.Programs
 
-open CodecAsm.Rv64 CodecAsm._root_.CodecAsm.Rv64.Logic in
+open CodecAsm.Rv64 _root_.CodecAsm.Rv64.Logic in
 macro "clock_read_step" : tactic => `(tactic| (
   apply WriteTrace.cons
   · simp [advance_eq_atPC]
@@ -13,7 +13,7 @@ macro "clock_read_step" : tactic => `(tactic| (
     <;> (try simp_all) <;> first | rfl | (split <;> first | omega | rfl)
   · trivial))
 
-open CodecAsm.Rv64 CodecAsm._root_.CodecAsm.Rv64.Logic in
+open CodecAsm.Rv64 _root_.CodecAsm.Rv64.Logic in
 macro "clock_early_finish " n:term : tactic => `(tactic| (
   simp only [BitVec.ofNat_eq_ofNat] at *
   refine ⟨$n, ?_⟩
@@ -26,8 +26,8 @@ macro "clock_early_finish " n:term : tactic => `(tactic| (
 
 namespace Libp2pAsm.Refinement.Clock
 
-open _root_.CodecAsm._root_.CodecAsm.Rv64
-open _root_.CodecAsm._root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec
 
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
