@@ -46,7 +46,7 @@ private def usage : String :=
 
 private def auxiliary (name : String) : Except String CodecAsm.Rv64.SAsm.Stmt :=
   match name with
-  | "protobuf-varint" => .ok Asm.Codec.ProtobufVarint.decode
+  | "protobuf-varint" => .ok _root_.CodecAsm.Asm.Codec.ProtobufVarint.decode
   | "public-key" => CryptoAsm.Asm.Identity.PublicKey.decode
   | "peer-id" => .ok CryptoAsm.Asm.Identity.PublicKey.peerId
   | "time-decode" => .ok CryptoAsm.Asm.Identity.Time.decode
@@ -60,17 +60,17 @@ private def auxiliary (name : String) : Except String CodecAsm.Rv64.SAsm.Stmt :=
   | "quic-unprotect" => QuicAsm.Asm.Crypto.Quic.Packet.unprotect
   | "quic-retry" => QuicAsm.Asm.Crypto.Quic.Retry.generate
   | "quic-retry-check" => QuicAsm.Asm.Crypto.Quic.Retry.check
-  | "rsa-pkcs1-sha256" => Asm.Crypto.RSA.rsaPkcs1Sha256
-  | "rsa-pss-rsae-sha256" => Asm.Crypto.RSA.rsaPssRsaeSha256
+  | "rsa-pkcs1-sha256" => _root_.CryptoAsm.Asm.Crypto.RSA.rsaPkcs1Sha256
+  | "rsa-pss-rsae-sha256" => _root_.CryptoAsm.Asm.Crypto.RSA.rsaPssRsaeSha256
   | _ => match Codegen.protocolRoutine name with
     | some body => body
-    | none => match Codegen.codecRoutine name with
+    | none => match CodecAsm.Codegen.codecRoutine name with
       | some body => .ok body
       | none => .error "Unknown routine."
 
 private def routine (name : String) : Except String CodecAsm.Rv64.SAsm.Stmt :=
   match name with
-  | "add" => .ok Asm.addWords
+  | "add" => .ok _root_.CodecAsm.Asm.Arithmetic.addWords
   | "min" => .ok Asm.minWords
   | "buffer-resolve" => .ok Asm.resolveBuffer
   | "clock-check" => .ok Asm.checkClock
