@@ -8,6 +8,24 @@ P2Pスタック実装を目指すプロジェクトです。Lean package namespa
 [LeanAsm](https://github.com/NyxFoundation/LeanAsm)へ段階的に移行しています。
 **zkVMを使用するプロジェクトではありません。**
 
+
+## Repository family (Kraken pivot)
+
+The p2p-asm code was split into a one-way dependency family under
+`codec-asm → crypto-asm` / `codec-asm → quic-asm → p2p-asm` (all pinned in
+`lakefile.toml`; see also [docs/kraken-reconfiguration-plan.md](docs/kraken-reconfiguration-plan.md)).
+
+| Repository | Namespace | Contents |
+| --- | --- | --- |
+| [codec-asm](https://github.com/NyxFoundation/codec-asm) | `CodecAsm` | M1 codecs, buffer resolver, frozen RV64 proof base, ASM encode helpers |
+| [crypto-asm](https://github.com/NyxFoundation/crypto-asm) | `CryptoAsm` | M2 crypto leaves (SHA, HMAC/HKDF, AES/GCM, curves, RSA, DER/ASN.1, certificates, Peer-ID) |
+| [quic-asm](https://github.com/NyxFoundation/quic-asm) | `QuicAsm` | M2b QUIC keys, M3 TLS/QUIC/streams, connection machine, multistream/Ping |
+| this repository | `Libp2pAsm` | event/ASM core remainder: clock, kernel, M5 fixtures, codegen CLI, pq-devnet-5 planning docs |
+
+Proof tests for the extracted areas run inside each child repository; this
+repository keeps the clock, kernel and layout suites plus the cross-family
+axioms audit (`Tests/Axioms.lean`).
+
 ## 現在の状態
 
 実装中です。暗号、証明書構造、QUIC wire、TLS鍵スケジュール／handshake codec、
