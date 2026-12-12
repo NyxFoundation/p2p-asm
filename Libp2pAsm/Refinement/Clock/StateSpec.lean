@@ -19,7 +19,7 @@ theorem raw_state_valid (old : RawState) :
   simp [Spec.Clock.State.valid, RawState.toSpec, ha, hn, hlo, hhi, hm1, hm4,
     BitVec.le_def, BitVec.lt_def]
 
-theorem invalid_limits_spec (old : Spec.Clock.State) (sample : Spec.Clock.Sample) (drift span : Word)
+theorem invalid_limits_spec (old : Spec.Clock.State) (sample : Spec.Clock.Sample) (drift span : CodecAsm.Rv64.Word)
     (hbad : drift = 0 ∨ span = 0 ∨ drift < span) :
     Spec.Clock.update old sample drift.toNat span.toNat = (.invalidLimits, old) := by
   have hb : drift.toNat = 0 ∨ drift.toNat ≥ 2^64 ∨ span.toNat = 0 ∨ span.toNat > drift.toNat := by
@@ -29,7 +29,7 @@ theorem invalid_limits_spec (old : Spec.Clock.State) (sample : Spec.Clock.Sample
     · exact Or.inr (Or.inr (Or.inr h))
   simp [Spec.Clock.update, hb]
 
-theorem good_limits (drift span : Word) (hd : drift ≠ 0) (hs : span ≠ 0) (hle : span ≤ drift) :
+theorem good_limits (drift span : CodecAsm.Rv64.Word) (hd : drift ≠ 0) (hs : span ≠ 0) (hle : span ≤ drift) :
     ¬(drift.toNat = 0 ∨ drift.toNat ≥ 2^64 ∨ span.toNat = 0 ∨ span.toNat > drift.toNat) := by
   have hd' : drift.toNat ≠ 0 := fun h => hd (BitVec.eq_of_toNat_eq h)
   have hs' : span.toNat ≠ 0 := fun h => hs (BitVec.eq_of_toNat_eq h)
@@ -37,7 +37,7 @@ theorem good_limits (drift span : Word) (hd : drift ≠ 0) (hs : span ≠ 0) (hl
   have : span.toNat ≤ drift.toNat := hle
   omega
 
-theorem invalid_state_spec (old : RawState) (sample : Spec.Clock.Sample) (drift span : Word)
+theorem invalid_state_spec (old : RawState) (sample : Spec.Clock.Sample) (drift span : CodecAsm.Rv64.Word)
     (hd : drift ≠ 0) (hs : span ≠ 0) (hle : span ≤ drift)
     (hbad : ¬old.mode ≤ 4 ∨ ((old.mode = 1 ∨ old.mode = 4) ∧ ¬old.nanos < 1000000000)) :
     Spec.Clock.update old.toSpec sample drift.toNat span.toNat = (.invalidState, old.toSpec) := by
@@ -50,7 +50,7 @@ theorem invalid_state_spec (old : RawState) (sample : Spec.Clock.Sample) (drift 
     · exact hns (hn h)
   simp [Spec.Clock.update, good_limits drift span hd hs hle, hv]
 
-theorem stopped_spec (old : RawState) (sample : Spec.Clock.Sample) (drift span : Word)
+theorem stopped_spec (old : RawState) (sample : Spec.Clock.Sample) (drift span : CodecAsm.Rv64.Word)
     (hd : drift ≠ 0) (hs : span ≠ 0) (hle : span ≤ drift) (hm : old.mode = 3) :
     Spec.Clock.update old.toSpec sample drift.toNat span.toNat = (.monotonicFailure, old.toSpec) := by
   have hv : old.toSpec.valid = true := by rw [raw_state_valid]; simp [hm]

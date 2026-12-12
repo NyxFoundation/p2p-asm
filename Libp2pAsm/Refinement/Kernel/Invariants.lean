@@ -4,7 +4,7 @@ import Libp2pAsm.Spec.Kernel.Queue
 import Libp2pAsm.Spec.Kernel.Admission
 
 namespace Libp2pAsm.Refinement.Kernel
-open QuicAsm.Spec.Kernel
+open Libp2pAsm.Spec.Kernel
 
 theorem release_inactive (s : Slot) : s.release.active = false := by
   simp [Slot.release, Slot.active]

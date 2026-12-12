@@ -13,16 +13,16 @@ theorem chain {p stop lo hi n m s a t pc}
     (k : WriteTrace p stop lo hi m (atPC a pc) t) : WriteTrace p stop lo hi (n+m) s t :=
   h.append (writeTrace_at_pc hp k)
 
-def checkedStatus (old : RawState) (sample : RawSample) (drift : Word) : Word :=
+def checkedStatus (old : RawState) (sample : RawSample) (drift : CodecAsm.Rv64.Word) : CodecAsm.Rv64.Word :=
   if old.mode = 2 then 1 else if old.mode = 0 ∨ coherent old sample drift then 0 else 1
 
-def checkedBytes (old : RawState) (sample : RawSample) (drift : Word) (bytes : Array UInt8) : Array UInt8 :=
+def checkedBytes (old : RawState) (sample : RawSample) (drift : CodecAsm.Rv64.Word) (bytes : Array UInt8) : Array UInt8 :=
   if old.mode = 2 then sampleBytes bytes 4 sample
   else if old.mode = 0 ∨ coherent old sample drift then writeLE64 (sampleBytes bytes 4 sample) 0 1
   else sampleBytes bytes 4 sample
 
-theorem wall_trace (s : State) (old : RawState) (sample : RawSample) (base ptr drift span : Word)
-    (bytes : Array UInt8) (frame : List Region) (hra : s.getReg .x1 = 0)
+theorem wall_trace (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base ptr drift span : CodecAsm.Rv64.Word)
+    (bytes : Array UInt8) (frame : List CodecAsm.Rv64.Region) (hra : s.getReg .x1 = 0)
     (hr : SampleReady s old sample base ptr drift span) (hm : s.memory = heap base bytes true frame)
     (hv : (heap base bytes true frame).valid = true) (ha : base.toNat%8 = 0) (hb : 32 ≤ bytes.size) :
     ∃ n t, n ≤ 64 ∧ WriteTrace program 0 base.toNat (base.toNat+32) n (atPC s 66048) t ∧

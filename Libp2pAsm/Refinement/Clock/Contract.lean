@@ -10,8 +10,8 @@ set_option maxHeartbeats 2000000
 
 /-- Full raw-domain correspondence. Correlation of observations with real time is a
 caller obligation; the machine/SPEC equality also covers every rejected raw sample. -/
-theorem check_embedded (whole : Program) (entry : Word) (start : Nat) (s : State)
-    (old : RawState) (sample : RawSample) (bytes : Array UInt8) (frame : List Region)
+theorem check_embedded (whole : CodecAsm.Rv64.Program) (entry : CodecAsm.Rv64.Word) (start : Nat) (s : CodecAsm.Rv64.State)
+    (old : RawState) (sample : RawSample) (bytes : Array UInt8) (frame : List CodecAsm.Rv64.Region)
     (hi : Invocation program whole entry (s.getReg .x1) start s.memory) (hpc : s.pc = entry)
     (hm : s.memory = heap (s.getReg .x10) bytes true frame)
     (ha : (s.getReg .x10).toNat%8 = 0) (hb : 32 ≤ bytes.size) (hold : StateBytes bytes old)

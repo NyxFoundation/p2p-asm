@@ -8,7 +8,7 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def Ready (s : State) (old : RawState) (ptr sample drift span : Word) : Prop :=
+def Ready (s : CodecAsm.Rv64.State) (old : RawState) (ptr sample drift span : CodecAsm.Rv64.Word) : Prop :=
   s.getReg .x5 = ptr ∧ s.getReg .x6 = old.mode ∧ s.getReg .x7 = old.afterNs ∧
   s.getReg .x28 = old.seconds ∧ s.getReg .x29 = old.nanos ∧ s.getReg .x17 = 1000000000 ∧
   s.getReg .x11 = sample ∧ s.getReg .x12 = drift ∧ s.getReg .x13 = span
@@ -23,7 +23,7 @@ macro "clock_prefix_finish " n:term : tactic => `(tactic| (
     exact .nil _
   all_goals simp_all [Ready, getReg_setReg]))
 
-theorem valid_state_prefix (s : State) (old : RawState)
+theorem valid_state_prefix (s : CodecAsm.Rv64.State) (old : RawState)
     (hm : s.memory.valid = true) (hstate : StateAt s.memory (s.getReg .x10) old)
     (hd : s.getReg .x12 ≠ 0) (hs : s.getReg .x13 ≠ 0) (hspan : s.getReg .x13 ≤ s.getReg .x12)
     (hmode : old.mode ≤ 4) (hnanos : (old.mode = 1 ∨ old.mode = 4) → old.nanos < 1000000000)

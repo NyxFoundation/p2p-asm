@@ -15,7 +15,7 @@ theorem monotonic_guard (old : RawState) (sample : RawSample) :
   change (_ ∨ _ ∨ _ ∨ _ ∨ _) ↔ (¬sample.status.toNat < 2 ∨ _ ∨ _)
   omega
 
-theorem wall_guard (sample : RawSample) (span : Word)
+theorem wall_guard (sample : RawSample) (span : CodecAsm.Rv64.Word)
     (hst : sample.status < 2) (hnow : sample.beforeNs ≤ sample.afterNs) :
     (sample.toSpec.sourceStatus = 1 ∨ sample.toSpec.afterNs-sample.toSpec.beforeNs > span.toNat ∨
       sample.toSpec.nanos ≥ 1000000000 ∨ sample.toSpec.seconds < -(2^63) ∨ sample.toSpec.seconds ≥ 2^63) ↔
@@ -41,7 +41,7 @@ theorem monotonic_good {old : RawState} {sample : RawSample} (h : ¬monotonicBad
   · exact hp
   · exact False.elim (h (Or.inr (Or.inr ⟨hm, hp⟩)))
 
-theorem wall_good {sample : RawSample} {span : Word} (h : ¬wallBad sample span) :
+theorem wall_good {sample : RawSample} {span : CodecAsm.Rv64.Word} (h : ¬wallBad sample span) :
     sample.status = 0 ∧ sample.afterNs-sample.beforeNs ≤ span ∧ sample.nanos < 1000000000 := by
   by_cases hs : sample.status = 0
   case neg => exact False.elim (h (Or.inl hs))

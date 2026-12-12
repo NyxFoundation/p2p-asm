@@ -8,8 +8,8 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-theorem candidate_trace (s : State) (old : RawState) (sample : RawSample) (base ptr drift span : Word)
-    (bytes : Array UInt8) (frame : List Region) (hra : s.getReg .x1 = 0)
+theorem candidate_trace (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base ptr drift span : CodecAsm.Rv64.Word)
+    (bytes : Array UInt8) (frame : List CodecAsm.Rv64.Region) (hra : s.getReg .x1 = 0)
     (hr : SampleReady s old sample base ptr drift span) (hm : s.memory = heap base bytes true frame)
     (hv : (heap base bytes true frame).valid = true) (ha : base.toNat%8 = 0) (hb : 32 ≤ bytes.size)
     (hmode2 : old.mode = 2) :
@@ -21,8 +21,8 @@ theorem candidate_trace (s : State) (old : RawState) (sample : RawSample) (base 
   clock_mutation_finish 11
 
 /-- Mode 0 ignores the previous wall timestamp entirely. -/
-theorem initial_trace (s : State) (old : RawState) (sample : RawSample) (base ptr drift span : Word)
-    (bytes : Array UInt8) (frame : List Region) (hra : s.getReg .x1 = 0)
+theorem initial_trace (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base ptr drift span : CodecAsm.Rv64.Word)
+    (bytes : Array UInt8) (frame : List CodecAsm.Rv64.Region) (hra : s.getReg .x1 = 0)
     (hr : SampleReady s old sample base ptr drift span) (hm : s.memory = heap base bytes true frame)
     (hv : (heap base bytes true frame).valid = true) (ha : base.toNat%8 = 0) (hb : 32 ≤ bytes.size)
     (hmode0 : old.mode = 0) :
@@ -34,8 +34,8 @@ theorem initial_trace (s : State) (old : RawState) (sample : RawSample) (base pt
   clock_store_facts base bytes frame hv ha hb
   clock_mutation_finish 14
 
-theorem anchor_prefix (s : State) (old : RawState) (sample : RawSample) (base ptr drift span : Word)
-    (bytes : Array UInt8) (frame : List Region)
+theorem anchor_prefix (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base ptr drift span : CodecAsm.Rv64.Word)
+    (bytes : Array UInt8) (frame : List CodecAsm.Rv64.Region)
     (hr : SampleReady s old sample base ptr drift span) (hm : s.memory = heap base bytes true frame)
     (hv : (heap base bytes true frame).valid = true) (ha : base.toNat%8 = 0) (hb : 32 ≤ bytes.size)
     (hmode0 : old.mode ≠ 0) (hmode2 : old.mode ≠ 2) :

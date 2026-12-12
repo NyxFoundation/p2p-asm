@@ -9,8 +9,8 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 3000000
 
-theorem difference_trace (s : State) (base high low mono drift : Word)
-    (bytes : Array UInt8) (frame : List Region) (hra : s.getReg .x1 = 0)
+theorem difference_trace (s : CodecAsm.Rv64.State) (base high low mono drift : CodecAsm.Rv64.Word)
+    (bytes : Array UInt8) (frame : List CodecAsm.Rv64.Region) (hra : s.getReg .x1 = 0)
     (hr : DifferenceReady s base high low mono drift) (hm : s.memory = heap base bytes true frame)
     (hv : (heap base bytes true frame).valid = true) (ha : base.toNat%8 = 0) (hb : 32 ≤ bytes.size) :
     ∃ n t, n ≤ 12 ∧ WriteTrace program 0 base.toNat (base.toNat+32) n (atPC s 66240) t ∧

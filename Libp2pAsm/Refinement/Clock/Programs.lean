@@ -11,7 +11,7 @@ open CodecAsm.Rv64 Rv64.Logic
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def program : Program := ⟨65536, Asm.checkClock.flatten.toArray⟩
+def program : CodecAsm.Rv64.Program := ⟨65536, Asm.checkClock.flatten.toArray⟩
 
 theorem lowered : Asm.checkClock.lower = .ok program.code := by rfl
 

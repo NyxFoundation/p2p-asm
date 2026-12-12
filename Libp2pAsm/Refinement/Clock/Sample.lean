@@ -8,8 +8,8 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 3000000
 
-theorem unavailable_trace (s : State) (old : RawState) (sample : RawSample) (base ptr drift span : Word)
-    (bytes : Array UInt8) (frame : List Region) (hra : s.getReg .x1 = 0)
+theorem unavailable_trace (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base ptr drift span : CodecAsm.Rv64.Word)
+    (bytes : Array UInt8) (frame : List CodecAsm.Rv64.Region) (hra : s.getReg .x1 = 0)
     (hr : Ready s old base ptr drift span) (hm : s.memory = heap base bytes true frame)
     (hv : (heap base bytes true frame).valid = true) (ha : base.toNat%8 = 0) (hb : 32 ≤ bytes.size)
     (hread : SampleAt s.memory ptr sample) (hst : sample.status < 2)
@@ -43,7 +43,7 @@ theorem unavailable_trace (s : State) (old : RawState) (sample : RawSample) (bas
   · have hp := hprev hm0
     clock_mutation_finish 24
 
-def SampleReady (s : State) (old : RawState) (sample : RawSample) (base ptr drift span : Word) : Prop :=
+def SampleReady (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base ptr drift span : CodecAsm.Rv64.Word) : Prop :=
   Ready s old base ptr drift span ∧ s.getReg .x14 = sample.seconds ∧
     s.getReg .x15 = sample.nanos ∧ s.getReg .x31 = sample.afterNs
 
@@ -57,7 +57,7 @@ macro "clock_sample_finish " n:term : tactic => `(tactic| (
     exact .nil _
   all_goals simp_all [SampleReady, Ready, getReg_setReg]))
 
-theorem valid_sample_prefix (s : State) (old : RawState) (sample : RawSample) (base ptr drift span : Word)
+theorem valid_sample_prefix (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base ptr drift span : CodecAsm.Rv64.Word)
     (hr : Ready s old base ptr drift span) (hm : s.memory.valid = true) (hread : SampleAt s.memory ptr sample)
     (hst : sample.status = 0) (hnow : sample.beforeNs ≤ sample.afterNs)
     (hprev : old.mode ≠ 0 → old.afterNs ≤ sample.beforeNs)

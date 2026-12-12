@@ -22,10 +22,10 @@ def monotonicBad (old : RawState) (sample : RawSample) : Prop :=
 instance (old : RawState) (sample : RawSample) : Decidable (monotonicBad old sample) :=
   inferInstanceAs (Decidable (_ ∨ _ ∨ _))
 
-def wallBad (sample : RawSample) (span : Word) : Prop :=
+def wallBad (sample : RawSample) (span : CodecAsm.Rv64.Word) : Prop :=
   sample.status ≠ 0 ∨ ¬sample.afterNs-sample.beforeNs ≤ span ∨ ¬sample.nanos < 1000000000
 
-instance (sample : RawSample) (span : Word) : Decidable (wallBad sample span) :=
+instance (sample : RawSample) (span : CodecAsm.Rv64.Word) : Decidable (wallBad sample span) :=
   inferInstanceAs (Decidable (_ ∨ _ ∨ _))
 
 def wallBackwards (old : RawState) (sample : RawSample) : Prop :=
@@ -34,15 +34,15 @@ def wallBackwards (old : RawState) (sample : RawSample) : Prop :=
 instance (old : RawState) (sample : RawSample) : Decidable (wallBackwards old sample) :=
   inferInstanceAs (Decidable (_ ∨ _))
 
-def coherent (old : RawState) (sample : RawSample) (drift : Word) : Prop :=
+def coherent (old : RawState) (sample : RawSample) (drift : CodecAsm.Rv64.Word) : Prop :=
   ¬wallBackwards old sample ∧
     withinDrift (elapsedHigh (secondsPart old sample) (nanosPart old sample))
       (elapsedLow (secondsPart old sample) (nanosPart old sample)) (sample.afterNs-old.afterNs) drift
 
-instance (old : RawState) (sample : RawSample) (drift : Word) : Decidable (coherent old sample drift) :=
+instance (old : RawState) (sample : RawSample) (drift : CodecAsm.Rv64.Word) : Decidable (coherent old sample drift) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
-def rawUpdate (old : RawState) (sample : RawSample) (drift span : Word) : Spec.Clock.Status × RawState :=
+def rawUpdate (old : RawState) (sample : RawSample) (drift span : CodecAsm.Rv64.Word) : Spec.Clock.Status × RawState :=
   if drift = 0 ∨ span = 0 ∨ drift < span then (.invalidLimits, old)
   else if ¬validRaw old then (.invalidState, old)
   else if old.mode = 3 then (.monotonicFailure, old)
@@ -52,7 +52,7 @@ def rawUpdate (old : RawState) (sample : RawSample) (drift span : Word) : Spec.C
   else if old.mode = 0 ∨ coherent old sample drift then (.trusted, anchor sample 1)
   else (.wallUnavailable, anchor sample 4)
 
-def rawBytes (old : RawState) (sample : RawSample) (drift span : Word) (bytes : Array UInt8) : Array UInt8 :=
+def rawBytes (old : RawState) (sample : RawSample) (drift span : CodecAsm.Rv64.Word) (bytes : Array UInt8) : Array UInt8 :=
   if drift = 0 ∨ span = 0 ∨ drift < span then bytes
   else if ¬validRaw old then bytes
   else if old.mode = 3 then bytes
@@ -62,7 +62,7 @@ def rawBytes (old : RawState) (sample : RawSample) (drift span : Word) (bytes : 
   else if old.mode = 0 ∨ coherent old sample drift then writeLE64 (sampleBytes bytes 4 sample) 0 1
   else sampleBytes bytes 4 sample
 
-theorem rawBytes_post (old : RawState) (sample : RawSample) (drift span : Word) (bytes : Array UInt8)
+theorem rawBytes_post (old : RawState) (sample : RawSample) (drift span : CodecAsm.Rv64.Word) (bytes : Array UInt8)
     (hb : 32 ≤ bytes.size) (hs : StateBytes bytes old) :
     StateBytes (rawBytes old sample drift span bytes) (rawUpdate old sample drift span).2 ∧
       ByteFrame 0 32 bytes (rawBytes old sample drift span bytes) := by

@@ -18,8 +18,8 @@ private instance : DecidableEq Spec.Clock.State := fun a b =>
 structure Fixture where
   old : RawState := ⟨1, 100, 0, 0⟩
   sample : RawSample := ⟨0, 100, 101, 0, 1⟩
-  drift : Word := 1
-  span : Word := 1
+  drift : CodecAsm.Rv64.Word := 1
+  span : CodecAsm.Rv64.Word := 1
 
 def stateBytes (f : Fixture) : Array UInt8 :=
   (Codegen.wordBytes [f.old.mode, f.old.afterNs, f.old.seconds, f.old.nanos]).data ++ Array.replicate 8 0xa5
@@ -27,11 +27,11 @@ def stateBytes (f : Fixture) : Array UInt8 :=
 def sampleBytes (f : Fixture) : Array UInt8 :=
   (Codegen.wordBytes [f.sample.status, f.sample.beforeNs, f.sample.afterNs, f.sample.seconds, f.sample.nanos]).data
 
-def frame (f : Fixture) : List Region :=
+def frame (f : Fixture) : List CodecAsm.Rv64.Region :=
   [⟨196608, sampleBytes f, false⟩, ⟨262144, Array.replicate 16 0xcc, true⟩]
 
-def entry (f : Fixture) : State :=
-  let s : State := { pc := 524288, memory := heap 131072 (stateBytes f) true (frame f) }
+def entry (f : Fixture) : CodecAsm.Rv64.State :=
+  let s : CodecAsm.Rv64.State := { pc := 524288, memory := heap 131072 (stateBytes f) true (frame f) }
   (((s.setReg .x1 525104).setReg .x10 131072).setReg .x11 196608).setReg .x12 f.drift |>.setReg .x13 f.span
 
 theorem stateBytes_size (f : Fixture) : (stateBytes f).size = 40 := by

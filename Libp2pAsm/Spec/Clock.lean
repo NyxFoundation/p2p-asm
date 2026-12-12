@@ -12,7 +12,7 @@ structure Sample where
   deriving Repr, BEq
 
 /-- Modes: 0=initial, 1=trusted, 2=unavailable, 3=stopped, 4=recovery candidate. -/
-structure State where
+structure CodecAsm.Rv64.State where
   mode : Nat := 0
   afterNs : Nat := 0
   seconds : Int := 0
@@ -27,21 +27,21 @@ def Status.code : Status → Nat
   | .trusted => 0 | .wallUnavailable => 1 | .monotonicFailure => 2
   | .invalidLimits => 3 | .invalidState => 4
 
-def State.valid (s : State) : Bool := decide (
+def State.valid (s : CodecAsm.Rv64.State) : Bool := decide (
   s.mode ≤ 4 ∧ s.afterNs < 2^64 ∧ -(2^63) ≤ s.seconds ∧ s.seconds < 2^63 ∧
   s.nanos < 2^64 ∧ ((s.mode = 1 ∨ s.mode = 4) → s.nanos < 1000000000))
 
-private def anchor (sample : Sample) (mode : Nat) : State :=
+private def anchor (sample : Sample) (mode : Nat) : CodecAsm.Rv64.State :=
   { mode, afterNs := sample.afterNs, seconds := sample.seconds, nanos := sample.nanos }
 
-private def consistent (s : State) (sample : Sample) (drift : Nat) : Bool :=
+private def consistent (s : CodecAsm.Rv64.State) (sample : Sample) (drift : Nat) : Bool :=
   let elapsed := (sample.seconds - s.seconds) * 1000000000 +
     Int.ofNat sample.nanos - Int.ofNat s.nanos
   decide (0 ≤ elapsed ∧ (elapsed - Int.ofNat (sample.afterNs - s.afterNs)).natAbs ≤ drift)
 
 /-- Initial wall time is an environment assumption. After a fault, two consecutive
     coherent readings are required; consistency never authenticates absolute UTC. -/
-def update (s : State) (sample : Sample) (drift span : Nat) : Status × State :=
+def update (s : CodecAsm.Rv64.State) (sample : Sample) (drift span : Nat) : Status × CodecAsm.Rv64.State :=
   if drift = 0 ∨ drift ≥ 2^64 ∨ span = 0 ∨ span > drift then (.invalidLimits, s)
   else if !s.valid then (.invalidState, s)
   else if s.mode = 3 then (.monotonicFailure, s)

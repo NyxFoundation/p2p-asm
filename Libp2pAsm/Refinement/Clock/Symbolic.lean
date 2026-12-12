@@ -2,19 +2,19 @@ import Libp2pAsm.Refinement.Clock.Memory
 
 open CodecAsm.Rv64 CodecAsm.Rv64.Logic Libp2pAsm.Refinement.Clock in
 macro "clock_store_facts " base:ident bytes:ident frame:ident hv:ident ha:ident hb:ident : tactic => `(tactic| (
-  have hs0 (after : Array UInt8) (value : Word) (hlen : after.size = ($bytes).size) :
+  have hs0 (after : Array UInt8) (value : CodecAsm.Rv64.Word) (hlen : after.size = ($bytes).size) :
       (heap $base after true $frame).store 8 $base value =
         .ok (heap $base (writeLE64 after 0 value) true $frame) := by
     simpa using store_at $base value $bytes after $frame $hv $ha hlen 0 (by decide) (by omega)
-  have hs8 (after : Array UInt8) (value : Word) (hlen : after.size = ($bytes).size) :
+  have hs8 (after : Array UInt8) (value : CodecAsm.Rv64.Word) (hlen : after.size = ($bytes).size) :
       (heap $base after true $frame).store 8 ($base+8) value =
         .ok (heap $base (writeLE64 after 8 value) true $frame) := by
     exact store_at $base value $bytes after $frame $hv $ha hlen 8 (by decide) (by omega)
-  have hs16 (after : Array UInt8) (value : Word) (hlen : after.size = ($bytes).size) :
+  have hs16 (after : Array UInt8) (value : CodecAsm.Rv64.Word) (hlen : after.size = ($bytes).size) :
       (heap $base after true $frame).store 8 ($base+16) value =
         .ok (heap $base (writeLE64 after 16 value) true $frame) := by
     exact store_at $base value $bytes after $frame $hv $ha hlen 16 (by decide) (by omega)
-  have hs24 (after : Array UInt8) (value : Word) (hlen : after.size = ($bytes).size) :
+  have hs24 (after : Array UInt8) (value : CodecAsm.Rv64.Word) (hlen : after.size = ($bytes).size) :
       (heap $base after true $frame).store 8 ($base+24) value =
         .ok (heap $base (writeLE64 after 24 value) true $frame) := by
     exact store_at $base value $bytes after $frame $hv $ha hlen 24 (by decide) (by omega)

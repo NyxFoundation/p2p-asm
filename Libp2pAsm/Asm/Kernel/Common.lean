@@ -18,14 +18,14 @@ abbrev empty : SAsm.Stmt := ins []
 def temps : List Reg := [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x28,.x29,.x30,.x31]
 def saved : List Reg := [.x8,.x9,.x18,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27,.x1]
 
-def load (r : Reg) (n : Nat) : List Instr :=
+def load (r : Reg) (n : Nat) : List CodecAsm.Rv64.Instr :=
   [.ADDI r .x0 (imm (n / 2^56 % 256))] ++
   (List.range 7).flatMap (fun i => [.SLLI r r 8, .ORI r r (imm (n / 2^(8*(6-i)) % 256))])
 
 def li (r : Reg) (n : Nat) : SAsm.Stmt := ins (load r n)
 def mov (r s : Reg) : SAsm.Stmt := ins [.ADDI r s 0]
 
-def clear : List Instr := (temps.filter fun r => r != .x10 && r != .x11 && r != .x12).map
+def clear : List CodecAsm.Rv64.Instr := (temps.filter fun r => r != .x10 && r != .x11 && r != .x12).map
   (fun r => .ADDI r .x0 0)
 
 def leave : SAsm.Stmt := seq [ins (
@@ -48,7 +48,7 @@ def apart (p n q m : Reg) : SAsm.Stmt := .ite (.ne n .x0) (.ite (.ne m .x0)
     (seq [ins [.SUB .x5 p q],earlyReject (.ltu .x5 m) 10])) empty) empty
 
 /-- Uniform ABI: state/cap, input/length, output/cap, option, budget.
-All byte inputs may be unaligned. State/output are aligned; stack is 256 bytes.
+All byte inputs may be unaligned. CodecAsm.Rv64.State/output are aligned; stack is 256 bytes.
 The caller owns mapped regions and establishes code separation and structural state. -/
 def enter (stateMin inputMin outputMin : Nat) : SAsm.Stmt := seq [
   span .x10 .x11,span .x12 .x13,span .x14 .x15,

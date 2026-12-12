@@ -13,15 +13,15 @@ set_option maxHeartbeats 2000000
 def bytes (old : RawState) : Array UInt8 :=
   (Codegen.wordBytes [old.mode, old.afterNs, old.seconds, old.nanos]).data
 
-def entry (old : RawState) (drift span : Word) : State :=
-  let s : State := { pc := 524288, memory := heap 131072 (bytes old) true [] }
+def entry (old : RawState) (drift span : CodecAsm.Rv64.Word) : CodecAsm.Rv64.State :=
+  let s : CodecAsm.Rv64.State := { pc := 524288, memory := heap 131072 (bytes old) true [] }
   (((s.setReg .x1 525104).setReg .x10 131072).setReg .x11 18446744073709551615).setReg .x12 drift
     |>.setReg .x13 span
 
 theorem bytes_size (old : RawState) : (bytes old).size = 32 := by
   simp [bytes, Codegen.wordBytes, List.range_succ, List.foldl]
 
-theorem invocation (old : RawState) (drift span : Word) :
+theorem invocation (old : RawState) (drift span : CodecAsm.Rv64.Word) :
     Invocation program (relocated program 524288) 524288 ((entry old drift span).getReg .x1) 0
       (entry old drift span).memory := by
   refine ⟨⟨?_, by decide, by decide, by decide, ?_⟩,

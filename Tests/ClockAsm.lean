@@ -7,17 +7,17 @@ namespace ClockAsm
 
 open CodecAsm.Rv64 Spec.Clock
 
-def stateWords (s : Spec.Clock.State) : List Word :=
+def stateWords (s : Spec.Clock.State) : List CodecAsm.Rv64.Word :=
   [BitVec.ofNat 64 s.mode, BitVec.ofNat 64 s.afterNs,
    BitVec.ofInt 64 s.seconds, BitVec.ofNat 64 s.nanos]
 
-def sampleWords (s : Sample) : List Word :=
+def sampleWords (s : Sample) : List CodecAsm.Rv64.Word :=
   [BitVec.ofNat 64 s.sourceStatus, BitVec.ofNat 64 s.beforeNs,
    BitVec.ofNat 64 s.afterNs, BitVec.ofInt 64 s.seconds, BitVec.ofNat 64 s.nanos]
 
 def initial (s : Spec.Clock.State) (sample : Sample) (drift span : Nat) : _root_.CodecAsm.Rv64.State :=
   let data := Codegen.wordBytes (stateWords s ++ [0xcafed00d] ++ sampleWords sample)
-  let m : Memory := { regions := #[
+  let m : CodecAsm.Rv64.Memory := { regions := #[
     { base := 0x20000, bytes := data.data.extract 0 40, writable := true },
     { base := 0x20028, bytes := data.data.extract 40 80, writable := false }] }
   let machine : _root_.CodecAsm.Rv64.State := {
@@ -38,7 +38,7 @@ def compare (s : Spec.Clock.State) (sample : Sample) (drift span : Nat) : IO Uni
     throw (IO.userError s!"Clock status mismatch: {repr s}, {repr sample}, {drift}/{span}")
   let expectedBytes := (Codegen.wordBytes (stateWords expected ++ [0xcafed00d])).data
   let expectedMemory := input.memory.regions.modify 0 (fun r => { r with bytes := expectedBytes })
-  let snapshot := fun (regions : Array Region) => regions.map fun r => (r.base, r.bytes, r.writable)
+  let snapshot := fun (regions : Array CodecAsm.Rv64.Region) => regions.map fun r => (r.base, r.bytes, r.writable)
   unless snapshot result.state.memory.regions == snapshot expectedMemory do
     throw (IO.userError s!"Clock memory mismatch: {repr s}, {repr sample}")
   for r in [.x1, .x2, .x3, .x4, .x8, .x9, .x18, .x19, .x20, .x21,
