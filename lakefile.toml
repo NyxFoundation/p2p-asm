@@ -1,12 +1,27 @@
 name = "libp2p-asm"
 version = "0.1.0"
 
-defaultTargets = ["Libp2pAsm", "libp2p-asm-tests", "libp2p-asm-codegen", "libp2p-asm-isa-probe", "Tests.Axioms"]
+defaultTargets = ["Libp2pAsm", "libp2p-asm-tests", "libp2p-asm-codegen", "Tests.Axioms"]
 
 [[require]]
 name = "LeanAsm"
 git = "https://github.com/NyxFoundation/LeanAsm"
 rev = "f8be877a3018dd4338589a00f41d76d1b36a1876"
+
+[[require]]
+name = "codec-asm"
+git = "https://github.com/NyxFoundation/codec-asm"
+rev = "6f6ca3a505e970926cb12ac6b387b20e806435f7"
+
+[[require]]
+name = "crypto-asm"
+git = "https://github.com/NyxFoundation/crypto-asm"
+rev = "cd525d8fc678929393c6e09daa757f7d73d785ee"
+
+[[require]]
+name = "quic-asm"
+git = "https://github.com/NyxFoundation/quic-asm"
+rev = "7ad7cf416d411c32977dbb5788499b1ba1fc4000"
 
 [[require]]
 name = "Kraken"
@@ -28,41 +43,6 @@ name = "libp2p-asm-codegen"
 root = "Main"
 
 [[lean_exe]]
-name = "libp2p-asm-isa-probe"
-root = "Tests.Isa.Probe"
-
-[[lean_exe]]
 name = "libp2p-asm-kraken-smoke"
 root = "Tests.KrakenSmoke"
 
-[[lean_exe]]
-name = "libp2p-asm-aead-probe"
-root = "Tests.Aead.Probe"
-
-[[lean_exe]]
-name = "libp2p-asm-hash-probe"
-root = "Tests.HashCrypto.Probe"
-
-[[lean_exe]]
-name = "libp2p-asm-sha2-probe"
-root = "Tests.AsmCrypto.Probe"
-
-[[lean_exe]]
-name = "libp2p-asm-der-probe"
-root = "Tests.Der.Probe"
-
-[[lean_exe]]
-name = "libp2p-asm-weierstrass-probe"
-root = "Tests.Weierstrass.Probe"
-
-[[lean_exe]]
-name = "libp2p-asm-identity-probe"
-root = "Tests.Identity.Probe"
-
-[[lean_exe]]
-name = "libp2p-asm-time-probe"
-root = "Tests.CertificateTime.Probe"
-
-[[lean_exe]]
-name = "libp2p-asm-algorithms-probe"
-root = "Tests.CertificateAlgorithms.Probe"
