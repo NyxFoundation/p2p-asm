@@ -6,7 +6,7 @@ namespace CertificateUnit
 open CryptoAsm.Spec.Identity.X509
 
 private def tlv (tag : Nat) (body : List UInt8) : List UInt8 :=
-  let length := _root_.CryptoAsm.Asm.Codec.Der.significantBytes body.length
+  let length := CryptoAsm.Spec.Codec.Der.significantBytes body.length
   [tag.toUInt8] ++
     (if body.length < 128 then [body.length.toUInt8] else (128+length.length).toUInt8 :: length) ++ body
 
@@ -41,12 +41,12 @@ def run : IO Unit := do
     (match CryptoAsm.Spec.Identity.X509.certificate (sample (binding ++ binding)) with | .error .duplicate => true | _ => false)
   check "should reject a truncated CryptoAsm.Spec.Identity.X509.certificate header"
     (match CryptoAsm.Spec.Identity.X509.certificate [48] with | .error .truncated => true | _ => false)
-  for name in Codegen.protocolNames do
-    let some (.ok body) := Codegen.protocolRoutine name
+  for name in Codegen.Protocols.protocolNames do
+    let some (.ok body) := Codegen.Protocols.protocolRoutine name
       | throw (IO.userError s!"protocol routine unavailable: {name}")
     check s!"should lower and encode the advertised {name} routine"
       (match body.lower with | .ok code => (Rv64.encodeProgram code).isOk | _ => false)
   check "should reject unknown protocol routine names"
-    ((Codegen.protocolRoutine "not-a-routine").isNone)
+    ((Codegen.Protocols.protocolRoutine "not-a-routine").isNone)
 
 end CertificateUnit

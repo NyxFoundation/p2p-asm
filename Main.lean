@@ -9,7 +9,7 @@ import CryptoAsm.Asm.Crypto.Curve25519.X25519
 import CryptoAsm.Asm.Crypto.Curve25519.Ed25519
 import CryptoAsm.Asm.Crypto.Curve25519.Verify
 import CryptoAsm.Asm.Crypto.Weierstrass.Ecdsa
-import CodecAsm.Asm.Codec.Der
+import CryptoAsm.Asm.Codec.Der
 import CryptoAsm.Asm.Identity.PublicKey
 import CryptoAsm.Asm.Identity.Time
 import CodecAsm.Asm.Crypto.Quic.Kdf

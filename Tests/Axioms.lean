@@ -3,22 +3,22 @@ import CodecAsm.Refinement.Codec.Axioms
 import CodecAsm.Tests.AsmCodecProof.Axioms
 import CryptoAsm.Tests.AsmCrypto.ProofAudit
 import QuicAsm.Tests.HashCrypto.ProofAudit
-import Tests.Aead.ProofAudit
-import Tests.Curve25519.ProofAudit
+import CryptoAsm.Tests.Aead.ProofAudit
+import CryptoAsm.Tests.Curve25519.ProofAudit
 import Tests.AbiProof.Axioms
-import Tests.Weierstrass.ProofAudit
+import CryptoAsm.Tests.Weierstrass.ProofAudit
 import Tests.AbiProof.ClockAxioms
 import QuicAsm.Tests.QuicCrypto.ProofAudit
-import Tests.RSA.ProofAudit
+import CryptoAsm.Tests.RSA.ProofAudit
 import QuicAsm.Tests.Tls.ProofAudit
-import Tests.CertificateAuth.ProofAudit
+import QuicAsm.Tests.CertificateAuth.ProofAudit
 import Tests.Kernel.ProofAudit
 
 run_cmd do
   let env ← Lean.getEnv
   let allowed := [`propext, `Quot.sound, `Classical.choice]
   for (name, info) in env.constants.toList do
-    if (`Libp2pAsm).isPrefixOf name && info.isTheorem then
+    if (`Libp2pAsm).isPrefixOf name || (`QuicAsm).isPrefixOf name || (`CodecAsm).isPrefixOf name || (`CryptoAsm).isPrefixOf name && info.isTheorem then
       for dependency in ← Lean.collectAxioms name do
         unless allowed.contains dependency do
           throwError "Unexpected proof dependency in {name}: {dependency}"

@@ -17,8 +17,8 @@ import CryptoAsm.Spec.Crypto.HKDF
 import CodecAsm.Refinement.AsmCodec.EmbeddedDecode
 import CodecAsm.Refinement.AsmCodec.EmbeddedEncode
 import CodecAsm.Refinement.AsmBuffer.Table
-import CodecAsm.Asm.Codec.Der
-import CodecAsm.Refinement.Codec.Der
+import CryptoAsm.Asm.Codec.Der
+import CryptoAsm.Refinement.Codec.Der
 import CodecAsm.Refinement.AsmCodec.QuicEntry
 import CodecAsm.Refinement.AsmCodec.UnsignedEntry
 import CodecAsm.Refinement.AsmCodec.QuicEncodeCorrect
