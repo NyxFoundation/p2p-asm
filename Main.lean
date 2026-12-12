@@ -2,7 +2,7 @@ import CodecAsm.Asm.Arithmetic
 import CryptoAsm.Asm.Crypto.SHA256
 import CryptoAsm.Asm.Crypto.SHA512
 import CryptoAsm.Asm.Crypto.HKDF
-import CryptoAsm.Asm.Crypto.TlsKdf
+import QuicAsm.Asm.Crypto.TlsKdf
 import CryptoAsm.Asm.Crypto.AES.Api
 import CryptoAsm.Asm.Crypto.GCM.Api
 import CryptoAsm.Asm.Crypto.Curve25519.X25519
@@ -12,10 +12,10 @@ import CryptoAsm.Asm.Crypto.Weierstrass.Ecdsa
 import CryptoAsm.Asm.Codec.Der
 import CryptoAsm.Asm.Identity.PublicKey
 import CryptoAsm.Asm.Identity.Time
-import CodecAsm.Asm.Crypto.Quic.Kdf
-import CodecAsm.Asm.Crypto.Quic.Number
-import CodecAsm.Asm.Crypto.Quic.Packet
-import CodecAsm.Asm.Crypto.Quic.Retry
+import QuicAsm.Asm.Crypto.Quic.Kdf
+import QuicAsm.Asm.Crypto.Quic.Number
+import QuicAsm.Asm.Crypto.Quic.Packet
+import QuicAsm.Asm.Crypto.Quic.Retry
 import CryptoAsm.Asm.Crypto.RSA.Api
 import CodecAsm.Codegen.Assembly
 import CodecAsm.Codegen.CodecProbe
@@ -51,15 +51,15 @@ private def auxiliary (name : String) : Except String CodecAsm.Rv64.SAsm.Stmt :=
   | "peer-id" => .ok CryptoAsm.Asm.Identity.PublicKey.peerId
   | "time-decode" => .ok CryptoAsm.Asm.Identity.Time.decode
   | "time-encode" => .ok CryptoAsm.Asm.Identity.Time.encode
-  | "quic-initial" => Asm.Crypto.Quic.Kdf.derive .initial
-  | "quic-keys" => Asm.Crypto.Quic.Kdf.derive .keys
-  | "quic-update" => Asm.Crypto.Quic.Kdf.derive .update
-  | "quic-nonce" => .ok Asm.Crypto.Quic.nonce
-  | "quic-number" => .ok Asm.Crypto.Quic.reconstruct
-  | "quic-protect" => Asm.Crypto.Quic.Packet.protect
-  | "quic-unprotect" => Asm.Crypto.Quic.Packet.unprotect
-  | "quic-retry" => Asm.Crypto.Quic.Retry.generate
-  | "quic-retry-check" => Asm.Crypto.Quic.Retry.check
+  | "quic-initial" => QuicAsm.Asm.Crypto.Quic.Kdf.derive .initial
+  | "quic-keys" => QuicAsm.Asm.Crypto.Quic.Kdf.derive .keys
+  | "quic-update" => QuicAsm.Asm.Crypto.Quic.Kdf.derive .update
+  | "quic-nonce" => .ok QuicAsm.Asm.Crypto.Quic.nonce
+  | "quic-number" => .ok QuicAsm.Asm.Crypto.Quic.reconstruct
+  | "quic-protect" => QuicAsm.Asm.Crypto.Quic.Packet.protect
+  | "quic-unprotect" => QuicAsm.Asm.Crypto.Quic.Packet.unprotect
+  | "quic-retry" => QuicAsm.Asm.Crypto.Quic.Retry.generate
+  | "quic-retry-check" => QuicAsm.Asm.Crypto.Quic.Retry.check
   | "rsa-pkcs1-sha256" => Asm.Crypto.RSA.rsaPkcs1Sha256
   | "rsa-pss-rsae-sha256" => Asm.Crypto.RSA.rsaPssRsaeSha256
   | _ => match Codegen.protocolRoutine name with
@@ -81,7 +81,7 @@ private def routine (name : String) : Except String CodecAsm.Rv64.SAsm.Stmt :=
   | "hmac-sha256" => Asm.Crypto.HMAC.sha256
   | "hkdf-extract" => Asm.Crypto.HKDF.extract
   | "hkdf-expand" => Asm.Crypto.HKDF.expand
-  | "tls-label" => .ok Asm.Crypto.TlsKdf.encodeLabel
+  | "tls-label" => .ok QuicAsm.Asm.Crypto.TlsKdf.encodeLabel
   | "aes128-expand" => .ok Asm.Crypto.AES.expand
   | "aes128-block" => .ok (Asm.Crypto.AES.encrypt false)
   | "aes128-hp" => .ok Asm.Crypto.AES.headerProtection
@@ -114,7 +114,7 @@ private def evalRoutine (name a b : String) : IO UInt32 := do
   let .ok code := body.lower | return 1
   let initial : _root_.CodecAsm.Rv64.State := { pc := 0x10000 }
   let state := ((initial.setReg .x10 lhs).setReg .x11 rhs).setReg .x8 0x11223344
-  let .ok done := Rv64.runUntil { base := 0x10000, code } 0 32 state | return 1
+  let .ok done := CodecAsm.Rv64.runUntil { base := 0x10000, code } 0 32 state | return 1
   let output := [done.state.getReg .x10, done.state.getReg .x11, done.state.getReg .x8]
   IO.println (Codegen.hexBytes (Codegen.wordBytes output))
   return 0
@@ -130,7 +130,7 @@ private def emit (format name : String) : IO UInt32 := do
     | (← IO.getStderr).putStrLn "Unknown routine or invalid routine layout."; return 2
   let .ok code := body.lower
     | (← IO.getStderr).putStrLn "Assembly layout validation failed."; return 1
-  let .ok bytes := Rv64.encodeProgram code
+  let .ok bytes := CodecAsm.Rv64.encodeProgram code
     | (← IO.getStderr).putStrLn "Instruction encoding failed."; return 1
   match format with
   | "asm" => IO.print (Codegen.assembly code); return 0
