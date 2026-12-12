@@ -30,9 +30,9 @@ def resolveRegistered (state input : List Nat) (write : Nat) : Result := Id.run 
   if write > 1 then return fail state 4
   let rs := (List.range a[0]!).map fun i =>
     let s := slotAt a i
-    (⟨s.generation,s.base,s.capacity,s.active,s.flags == 3⟩ : Abi.RegisteredRegion)
-  let ref : Abi.BufferRef := ⟨input[0]!,input[1]!,input[2]!,input[3]!⟩
-  match Abi.resolveBuffer rs.toArray ref (write == 1) with
+    (⟨s.generation,s.base,s.capacity,s.active,s.flags == 3⟩ : _root_.CodecAsm.Spec.Abi.RegisteredRegion)
+  let ref : _root_.CodecAsm.Spec.Abi.BufferRef := ⟨input[0]!,input[1]!,input[2]!,input[3]!⟩
+  match _root_.CodecAsm.Spec.Abi.resolveBuffer rs.toArray ref (write == 1) with
   | .error e => return fail state e.code
   | .ok span =>
     let s := slotAt a ref.slot
