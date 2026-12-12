@@ -3,7 +3,8 @@ import CodecAsm.Rv64.Logic.WordHeap
 
 namespace Libp2pAsm.Refinement.Clock
 
-open CodecAsm.Rv64 Rv64.Logic
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic
 
 structure RawSample where
   status : CodecAsm.Rv64.Word

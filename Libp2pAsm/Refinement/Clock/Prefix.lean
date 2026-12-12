@@ -2,7 +2,8 @@ import Libp2pAsm.Refinement.Clock.Early
 
 namespace Libp2pAsm.Refinement.Clock
 
-open CodecAsm.Rv64 Rv64.Logic
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic
 
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

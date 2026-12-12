@@ -5,7 +5,8 @@ import CodecAsm.Rv64.Execution
 
 namespace ClockAsm
 
-open CodecAsm.Rv64 Spec.Clock
+open _root_.CodecAsm.Rv64
+open _root_.Libp2pAsm.Spec.Clock
 
 def stateWords (s : Spec.Clock.State) : List CodecAsm.Rv64.Word :=
   [BitVec.ofNat 64 s.mode, BitVec.ofNat 64 s.afterNs,

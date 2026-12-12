@@ -3,7 +3,8 @@ import CodecAsm.Refinement.AsmCodec.Relocation
 
 namespace Libp2pAsm.Refinement.Clock
 
-open CodecAsm.Rv64 Rv64.Logic CodecAsm.Refinement.AsmCodec
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec
 
 theorem trace_returns {whole : CodecAsm.Rv64.Program} {entry : CodecAsm.Rv64.Word} {start n : Nat} {s t : CodecAsm.Rv64.State}
     (hi : Invocation program whole entry (s.getReg .x1) start s.memory) (hpc : s.pc = entry)

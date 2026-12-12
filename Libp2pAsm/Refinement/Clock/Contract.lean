@@ -3,7 +3,8 @@ import Libp2pAsm.Refinement.Clock.EarlyContract
 
 namespace Libp2pAsm.Refinement.Clock
 
-open CodecAsm.Rv64 Rv64.Logic CodecAsm.Refinement.AsmCodec
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000

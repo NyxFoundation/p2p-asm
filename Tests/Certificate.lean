@@ -45,7 +45,7 @@ def run : IO Unit := do
     let some (.ok body) := Libp2pAsm.Codegen.protocolRoutine name
       | throw (IO.userError s!"protocol routine unavailable: {name}")
     check s!"should lower and encode the advertised {name} routine"
-      (match body.lower with | .ok code => (CodecAsm.Codegen.encodeProgram code).isOk | _ => false)
+      (match body.lower with | .ok code => (_root_.CodecAsm.Rv64.encodeProgram code).isOk | _ => false)
   check "should reject unknown protocol routine names"
     ((Libp2pAsm.Codegen.protocolRoutine "not-a-routine").isNone)
 
