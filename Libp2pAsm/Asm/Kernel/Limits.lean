@@ -8,7 +8,7 @@ import Libp2pAsm.Asm.Kernel.Common
 namespace Libp2pAsm.Asm.Kernel
 
 open _root_.CodecAsm.Asm _root_.CodecAsm.Asm.Crypto.Util
-open CodecAsm.Rv64
+open _root_.CodecAsm.Rv64
 
 /-- Compile-time expression tree; lowered exclusively to loads and RV64IM arithmetic. -/
 inductive Amount where

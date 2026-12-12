@@ -1,9 +1,10 @@
 import CodecAsm.Asm.Crypto.Util
+import CodecAsm.Rv64.SAsm
 import CodecAsm.Asm.Basic
 
 namespace Libp2pAsm.Asm
 
-open CodecAsm.Rv64
+open _root_.CodecAsm.Rv64
 open _root_.CodecAsm.Asm.Crypto.Util
 
 private def billion : SAsm.Stmt :=

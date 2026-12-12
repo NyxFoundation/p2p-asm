@@ -5,7 +5,7 @@ import CodecAsm.Rv64.Execution
 
 namespace ClockAsm
 
-open _root_.CodecAsm.Rv64
+open _root_.CodecAsm._root_.CodecAsm.Rv64
 open _root_.Libp2pAsm.Spec.Clock
 
 def stateWords (s : _root_.Libp2pAsm.Spec.Clock.State) : List CodecAsm.Rv64.Word :=

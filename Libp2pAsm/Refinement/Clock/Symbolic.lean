@@ -1,6 +1,6 @@
 import Libp2pAsm.Refinement.Clock.Memory
 
-open CodecAsm.Rv64 CodecAsm.Rv64.Logic Libp2pAsm.Refinement.Clock in
+open CodecAsm.Rv64 CodecAsm._root_.CodecAsm.Rv64.Logic Libp2pAsm.Refinement.Clock in
 macro "clock_store_facts " base:ident bytes:ident frame:ident hv:ident ha:ident hb:ident : tactic => `(tactic| (
   have hs0 (after : Array UInt8) (value : CodecAsm.Rv64.Word) (hlen : after.size = ($bytes).size) :
       (heap $base after true $frame).store 8 $base value =
@@ -24,7 +24,7 @@ macro "clock_store_facts " base:ident bytes:ident frame:ident hv:ident ha:ident 
   have hb24 := store_bounds $base $bytes $frame $hv $hb 24 (by decide)
   simp only [BitVec.ofNat_eq_ofNat] at *))
 
-open CodecAsm.Rv64 CodecAsm.Rv64.Logic in
+open CodecAsm.Rv64 CodecAsm._root_.CodecAsm.Rv64.Logic in
 macro "clock_write_step" : tactic => `(tactic| (
   apply WriteTrace.cons
   · simp [advance_eq_atPC]
@@ -36,7 +36,7 @@ macro "clock_write_step" : tactic => `(tactic| (
     <;> (try simp_all) <;> first | rfl | (split <;> first | omega | rfl)
   · first | trivial | (simp [WritesWithin, getReg_setReg, *] <;> simp_all)))
 
-open CodecAsm.Rv64 CodecAsm.Rv64.Logic Libp2pAsm.Refinement.Clock in
+open CodecAsm.Rv64 CodecAsm._root_.CodecAsm.Rv64.Logic Libp2pAsm.Refinement.Clock in
 macro "clock_mutation_finish " n:term : tactic => `(tactic| (
   try simp only [BitVec.ofNat_eq_ofNat] at *
   refine ⟨$n, ?_⟩

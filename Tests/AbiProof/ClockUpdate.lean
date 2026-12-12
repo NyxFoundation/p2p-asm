@@ -3,7 +3,7 @@ import CodecAsm.Codegen.Input
 
 namespace Libp2pAsm.Tests.AbiProof.ClockUpdate
 
-open Rv64 Rv64.Logic Refinement.AsmCodec Refinement.Clock
+open Rv64 _root_.CodecAsm.Rv64.Logic Refinement.AsmCodec Refinement.Clock
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
@@ -19,10 +19,10 @@ structure Fixture where
   span : Word := 1
 
 def stateBytes (f : Fixture) : Array UInt8 :=
-  (Codegen.wordBytes [f.old.mode, f.old.afterNs, f.old.seconds, f.old.nanos]).data ++ Array.replicate 8 0xa5
+  (_root_.CodecAsm.Codegen.wordBytes [f.old.mode, f.old.afterNs, f.old.seconds, f.old.nanos]).data ++ Array.replicate 8 0xa5
 
 def sampleBytes (f : Fixture) : Array UInt8 :=
-  (Codegen.wordBytes [f.sample.status, f.sample.beforeNs, f.sample.afterNs, f.sample.seconds, f.sample.nanos]).data
+  (_root_.CodecAsm.Codegen.wordBytes [f.sample.status, f.sample.beforeNs, f.sample.afterNs, f.sample.seconds, f.sample.nanos]).data
 
 def frame (f : Fixture) : List Region :=
   [⟨196608, sampleBytes f, false⟩, ⟨262144, Array.replicate 16 0xcc, true⟩]
@@ -32,10 +32,10 @@ def entry (f : Fixture) : State :=
   (((s.setReg .x1 525104).setReg .x10 131072).setReg .x11 196608).setReg .x12 f.drift |>.setReg .x13 f.span
 
 theorem stateBytes_size (f : Fixture) : (stateBytes f).size = 40 := by
-  simp [stateBytes, Codegen.wordBytes, List.range_succ, List.foldl]
+  simp [stateBytes, _root_.CodecAsm.Codegen.wordBytes, List.range_succ, List.foldl]
 
 theorem sampleBytes_size (f : Fixture) : (sampleBytes f).size = 40 := by
-  simp [sampleBytes, Codegen.wordBytes, List.range_succ, List.foldl]
+  simp [sampleBytes, _root_.CodecAsm.Codegen.wordBytes, List.range_succ, List.foldl]
 
 theorem invocation (f : Fixture) :
     Invocation program (relocated program 524288) 524288 ((entry f).getReg .x1) 0 (entry f).memory := by

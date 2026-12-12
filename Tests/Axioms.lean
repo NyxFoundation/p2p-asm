@@ -1,4 +1,5 @@
 import Libp2pAsm
+import CodecAsm.Rv64.SAsm
 import CodecAsm.Refinement.Codec.Axioms
 import CodecAsm.Tests.AsmCodecProof.Axioms
 import CryptoAsm.Tests.AsmCrypto.ProofAudit

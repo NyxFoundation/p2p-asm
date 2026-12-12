@@ -15,7 +15,7 @@ import Tests.Clock
 import Tests.ClockAsm
 import QuicAsm.Tests.Connection
 
-open CodecAsm.Rv64
+open _root_.CodecAsm.Rv64
 
 private def check (name : String) (ok : Bool) : IO Unit := do
   unless ok do throw (IO.userError s!"FAIL: {name}")

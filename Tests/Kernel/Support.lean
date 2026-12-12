@@ -8,7 +8,7 @@ import CodecAsm.Rv64.Execution
 import CodecAsm.Codegen.Assembly
 
 namespace Kernel
-open CodecAsm.Rv64
+open _root_.CodecAsm.Rv64
 
 structure Fixture where
   label : String

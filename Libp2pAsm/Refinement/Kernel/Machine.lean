@@ -6,7 +6,7 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 2000000
 
 namespace Libp2pAsm.Refinement.Kernel
-open CodecAsm.Rv64
+open CodecAsm._root_.CodecAsm.Rv64
 open Libp2pAsm.Asm
 
 private def increment (n : CodecAsm.Rv64.Word) : CodecAsm.Rv64.Word := if n < (-1 : CodecAsm.Rv64.Word) then 1 else 0

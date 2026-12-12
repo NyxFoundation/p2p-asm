@@ -2,7 +2,7 @@ import Libp2pAsm.Refinement.Clock.Memory
 
 namespace Libp2pAsm.Refinement.Clock
 
-open CodecAsm.Rv64
+open _root_.CodecAsm.Rv64
 
 def distanceLow (high low mono : CodecAsm.Rv64.Word) : CodecAsm.Rv64.Word :=
   if high = 0 then (if low < mono then mono-low else low-mono) else low-mono

@@ -1,4 +1,5 @@
 import Tests.Kernel.Support
+import CodecAsm.Rv64.SAsm
 import Libp2pAsm.Asm.Kernel.Limits
 import Libp2pAsm.Spec.Kernel.Limits
 import Libp2pAsm.Asm.Kernel.Registry
@@ -17,7 +18,7 @@ import Libp2pAsm.Asm.Kernel.Integration
 import Libp2pAsm.Spec.Kernel.Integration
 
 namespace Kernel
-open CodecAsm.Rv64
+open _root_.CodecAsm.Rv64
 
 def program (kind : String) : Except String SAsm.Stmt :=
   if kind == "copy" then Libp2pAsm.Asm.Kernel.copyRegistered else
@@ -132,7 +133,7 @@ def run (kind : String) (dir : System.FilePath) : IO Unit := do
   let .ok stmt := program kind | throw (IO.userError "unknown leaf")
   let .ok code := stmt.lower | throw (IO.userError "lower failed")
   let .ok bytes := encodeProgram code | throw (IO.userError "encode failed")
-  IO.FS.writeFile (dir/"protocol.S") (Codegen.assembly code)
+  IO.FS.writeFile (dir/"protocol.S") (_root_.CodecAsm.Codegen.assembly code)
   IO.FS.writeBinFile (dir/"encoded.bin") bytes
   let .ok json := Lean.Json.parse (← IO.FS.readFile (dir/"cases.json"))
     | throw (IO.userError "invalid JSON")

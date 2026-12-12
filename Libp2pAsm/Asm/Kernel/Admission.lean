@@ -8,7 +8,7 @@ import Libp2pAsm.Asm.Kernel.Common
 namespace Libp2pAsm.Asm.Kernel
 
 open _root_.CodecAsm.Asm _root_.CodecAsm.Asm.Crypto.Util
-open CodecAsm.Rv64
+open _root_.CodecAsm.Rv64
 
 /-- x27 points to a window, x22=validated monotonic time, x28=window width. -/
 def rotateWindow : SAsm.Stmt := seq [ins [.LD .x5 .x27 0,.SUB .x6 .x22 .x5],

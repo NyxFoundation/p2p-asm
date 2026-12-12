@@ -3,7 +3,7 @@ import CodecAsm.Rv64.SAsm
 
 namespace Machine
 
-open CodecAsm.Rv64
+open _root_.CodecAsm.Rv64
 
 private def check (name : String) (ok : Bool) : IO Unit := do
   unless ok do throw (IO.userError s!"FAIL: {name}")

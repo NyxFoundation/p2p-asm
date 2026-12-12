@@ -12,7 +12,7 @@ namespace Libp2pAsm.Asm.Kernel
 open CodecAsm.Asm
 
 open _root_.CodecAsm.Asm _root_.CodecAsm.Asm.Crypto.Util
-open CodecAsm.Rv64 Crypto.Link
+open _root_.CodecAsm.Rv64 Crypto.Link
 
 private def asm (s : SAsm.Stmt) : Part := .asm s
 private def parts (xs : List Part) : Part := .seq xs

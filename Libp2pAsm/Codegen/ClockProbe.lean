@@ -2,7 +2,7 @@ import Libp2pAsm.Asm.Clock
 import CodecAsm.Codegen.Input
 import CodecAsm.Rv64.Execution
 
-open _root_.CodecAsm.Rv64 (runUntil State Memory Program)
+open _root_.CodecAsm._root_.CodecAsm.Rv64 (runUntil State Memory Program)
 open _root_.CodecAsm.Codegen (parseHex parseWord wordBytes)
 
 namespace Libp2pAsm.Codegen

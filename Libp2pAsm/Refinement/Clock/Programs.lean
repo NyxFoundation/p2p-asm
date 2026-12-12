@@ -6,8 +6,8 @@ import CodecAsm.Rv64.Logic.WriteFrame
 
 namespace Libp2pAsm.Refinement.Clock
 
-open _root_.CodecAsm.Rv64
-open _root_.CodecAsm.Rv64.Logic
+open _root_.CodecAsm._root_.CodecAsm.Rv64
+open _root_.CodecAsm._root_.CodecAsm.Rv64.Logic
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000

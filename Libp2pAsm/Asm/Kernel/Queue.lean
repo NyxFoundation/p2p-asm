@@ -8,7 +8,7 @@ import Libp2pAsm.Asm.Kernel.Common
 namespace Libp2pAsm.Asm.Kernel
 
 open _root_.CodecAsm.Asm _root_.CodecAsm.Asm.Crypto.Util
-open CodecAsm.Rv64
+open _root_.CodecAsm.Rv64
 
 def queueRoom (drop : Bool := false) : SAsm.Stmt := seq [
   get .x24 2,get .x25 3,ins [.ADD .x24 .x24 .x25],get .x25 0,

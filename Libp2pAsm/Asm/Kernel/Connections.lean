@@ -8,7 +8,7 @@ import Libp2pAsm.Asm.Kernel.Common
 namespace Libp2pAsm.Asm.Kernel
 
 open _root_.CodecAsm.Asm _root_.CodecAsm.Asm.Crypto.Util
-open CodecAsm.Rv64
+open _root_.CodecAsm.Rv64
 
 /-- Quota leases only. A transition here neither authenticates a peer nor advances TLS. -/
 def connectionSlot : SAsm.Stmt := seq [get .x5 0,li .x6 2,reject (.ne .x5 .x6) 14,
