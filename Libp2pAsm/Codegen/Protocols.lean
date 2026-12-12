@@ -1,3 +1,5 @@
+import CodecAsm.Asm.Crypto.Util
+import CodecAsm.Rv64.SAsm
 import CryptoAsm.Asm.Identity.X509.Certificate
 import QuicAsm.Asm.Tls.Codec
 import QuicAsm.Asm.Tls.Encode
@@ -23,7 +25,7 @@ def protocolNames : List String :=
    "multistream-feed", "multistream-emit", "multistream-timer", "ping-begin",
    "ping-feed", "ping-release", "ping-finish", "ping-cancel", "ping-timeout", "ping-quota"]
 
-private def streams (name : String) : Option (Except String Rv64.SAsm.Stmt) :=
+private def streams (name : String) : Option (Except String CodecAsm.Rv64.SAsm.Stmt) :=
   match name with
   | "stream-id" => some (.ok QuicAsm.Asm.Stream.validateId)
   | "stream-ordinal" => some (.ok QuicAsm.Asm.Stream.ordinal)
@@ -35,20 +37,20 @@ private def streams (name : String) : Option (Except String Rv64.SAsm.Stmt) :=
   | "stream-settle" => some (.ok QuicAsm.Asm.Stream.settle)
   | "stream-ack" => some (.ok QuicAsm.Asm.Stream.acknowledge)
   | "stream-stop" => some (.ok QuicAsm.Asm.Stream.stop)
-  | "multistream-feed" => some Asm.Multistream.feed
-  | "multistream-emit" => some (.ok Asm.Multistream.emit)
-  | "multistream-timer" => some (.ok Asm.Multistream.timer)
-  | "ping-begin" => some (.ok Asm.Ping.begin)
-  | "ping-feed" => some (.ok Asm.Ping.feed)
-  | "ping-release" => some (.ok Asm.Ping.release)
-  | "ping-finish" => some (.ok Asm.Ping.finish)
-  | "ping-cancel" => some (.ok (Asm.Ping.cancel false))
-  | "ping-timeout" => some (.ok (Asm.Ping.cancel true))
-  | "ping-quota" => some (.ok Asm.Ping.quota)
+  | "multistream-feed" => some QuicAsm.Asm.Multistream.feed
+  | "multistream-emit" => some (.ok QuicAsm.Asm.Multistream.emit)
+  | "multistream-timer" => some (.ok QuicAsm.Asm.Multistream.timer)
+  | "ping-begin" => some (.ok QuicAsm.Asm.Ping.begin)
+  | "ping-feed" => some (.ok QuicAsm.Asm.Ping.feed)
+  | "ping-release" => some (.ok QuicAsm.Asm.Ping.release)
+  | "ping-finish" => some (.ok QuicAsm.Asm.Ping.finish)
+  | "ping-cancel" => some (.ok (QuicAsm.Asm.Ping.cancel false))
+  | "ping-timeout" => some (.ok (QuicAsm.Asm.Ping.cancel true))
+  | "ping-quota" => some (.ok QuicAsm.Asm.Ping.quota)
   | _ => none
 
 /-- Public code emission, not a networking or authentication wrapper. -/
-def protocolRoutine (name : String) : Option (Except String Rv64.SAsm.Stmt) :=
+def protocolRoutine (name : String) : Option (Except String CodecAsm.Rv64.SAsm.Stmt) :=
   match name with
   | "x509-parse" => some CryptoAsm.Asm.Identity.X509.certificate
   | "x509-signature-algorithm" => some (.ok CryptoAsm.Asm.Identity.X509.Algorithm.signature)

@@ -1,8 +1,15 @@
+import CodecAsm.Rv64.Execution
+import CodecAsm.Rv64.SAsm
+import CodecAsm.Asm.Crypto.Quic.Common
+import CodecAsm.Asm.Crypto.Util
+import CodecAsm.Asm.Basic
 import Libp2pAsm.Asm.Kernel.Registry
 import Libp2pAsm.Asm.Kernel.Requests
 import CodecAsm.Asm.Crypto.Link
 
 namespace Libp2pAsm.Asm.Kernel
+
+open _root_.CodecAsm.Asm _root_.CodecAsm.Asm.Crypto.Util
 open CodecAsm.Rv64 Crypto.Link
 
 private def asm (s : SAsm.Stmt) : Part := .asm s
@@ -11,7 +18,7 @@ private def parts (xs : List Part) : Part := .seq xs
 /-- The original frozen resolver is called unchanged. Resolution additionally requires
 an outstanding matching read/send or write lease in the core-owned borrow side table. -/
 def resolveRegistered : Except String SAsm.Stmt :=
-  Crypto.Link.program (parts [asm (enter 128 32 0),
+  _root_.CodecAsm.Asm.Crypto.Link.program (parts [asm (enter 128 32 0),
     asm (seq [seq ((List.range 4).map fun i => seq [input .x5 i,ins [.SD .x2 .x5 (imm (128+i*8))]]),
       ins [.ADDI .x10 .x8 128,.ADDI .x11 .x2 128],get .x12 0,mov .x13 .x22]),.call 0,
     .ite (.ne .x10 .x0) (asm leave) (parts [
@@ -43,7 +50,7 @@ private def restoreResult : SAsm.Stmt := seq [mov .x10 .x24,mov .x11 .x25,mov .x
 and action. Failed request issuance rolls the newly acquired lease back. No packet
 number or recovery transition is implemented here. Nested stack extent is 512 bytes. -/
 def issueOwned : Except String SAsm.Stmt :=
-  Crypto.Link.program (parts [asm (nestedEnter 88),
+  _root_.CodecAsm.Asm.Crypto.Link.program (parts [asm (nestedEnter 88),
     asm (seq [get .x5 0,li .x6 2,reject (.ne .x5 .x6) 14,input .x22 2]),
     .ite (.eq .x22 .x0) (parts [asm (registryArgs false),.call 0,
       .ite (.ne .x10 .x0) (asm leave) (asm empty)]) (asm empty),
@@ -55,7 +62,7 @@ def issueOwned : Except String SAsm.Stmt :=
 /-- Consume the completion once and then release its send lease. Structural ownership
 requires a live lease for every unreaped send row. Host fields cannot manufacture it. -/
 def reapOwned : Except String SAsm.Stmt :=
-  Crypto.Link.program (parts [asm (nestedEnter 16),
+  _root_.CodecAsm.Asm.Crypto.Link.program (parts [asm (nestedEnter 16),
     asm (seq [get .x5 0,li .x6 2,reject (.ne .x5 .x6) 14,requestArgs]),
     .call 0,asm saveResult,
     .ite (.eq .x24 .x0) (parts [asm (ins [.LD .x5 .x20 24]),
@@ -66,7 +73,7 @@ def reapOwned : Except String SAsm.Stmt :=
 bytes are copied per call; larger views fail before writes and must not survive step
 return as host references. This is an implementation charge bound, not configuration. -/
 def copyRegistered : Except String SAsm.Stmt :=
-  Crypto.Link.program (parts [asm (enter 128 32 0),
+  _root_.CodecAsm.Asm.Crypto.Link.program (parts [asm (enter 128 32 0),
     asm (seq [seq ((List.range 4).map fun i => seq [input .x5 i,ins [.SD .x2 .x5 (imm (128+i*8))]]),
       ins [.ADDI .x10 .x8 128,.ADDI .x11 .x2 128],get .x12 0,li .x13 0]),.call 0,
     .ite (.ne .x10 .x0) (asm leave) (parts [asm (seq [

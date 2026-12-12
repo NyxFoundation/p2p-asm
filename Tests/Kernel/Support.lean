@@ -1,3 +1,6 @@
+import CodecAsm.Asm.Basic
+import CodecAsm.Asm.Crypto.Util
+import CodecAsm.Rv64.SAsm
 import Lean
 import Libp2pAsm.Asm.Kernel.Common
 import Libp2pAsm.Spec.Kernel.Words
@@ -40,7 +43,7 @@ def snapshot (s : State) : ByteArray :=
 
 def expected (f : Fixture) (s : State) : State :=
   let rs := s.memory.regions.mapIdx fun i r => {r with bytes := f.after[i]!.map Nat.toUInt8}
-  let s := Asm.Kernel.temps.foldl (fun s r => s.setReg r 0) s
+  let s := Libp2pAsm.Asm.Kernel.temps.foldl (fun s r => s.setReg r 0) s
   let s := ((s.setReg .x10 (BitVec.ofNat 64 f.status)).setReg .x11
     (BitVec.ofNat 64 f.first)).setReg .x12 (BitVec.ofNat 64 f.second)
   {s with pc := 0x80000,memory := ⟨rs⟩}

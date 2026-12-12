@@ -1,6 +1,13 @@
+import CodecAsm.Rv64.Execution
+import CodecAsm.Rv64.SAsm
+import CodecAsm.Asm.Crypto.Quic.Common
+import CodecAsm.Asm.Crypto.Util
+import CodecAsm.Asm.Basic
 import Libp2pAsm.Asm.Kernel.Limits
 
 namespace Libp2pAsm.Asm.Kernel
+
+open _root_.CodecAsm.Asm _root_.CodecAsm.Asm.Crypto.Util
 open CodecAsm.Rv64
 
 private def reqCount : Amount := .add (.field 30) (.add (.field 32) (.field 33))

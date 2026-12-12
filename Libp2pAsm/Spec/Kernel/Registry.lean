@@ -1,3 +1,4 @@
+import CodecAsm.Spec.Codec.QuicVarint
 import Libp2pAsm.Spec.Kernel.Words
 import CodecAsm.Spec.Abi.Buffer
 

@@ -1,7 +1,14 @@
+import CodecAsm.Rv64.Execution
+import CodecAsm.Rv64.SAsm
+import CodecAsm.Asm.Crypto.Quic.Common
+import CodecAsm.Asm.Crypto.Util
+import CodecAsm.Asm.Basic
 import Libp2pAsm.Asm.Kernel.Generation
 import CodecAsm.Asm.Buffer
 
 namespace Libp2pAsm.Asm.Kernel
+
+open _root_.CodecAsm.Asm _root_.CodecAsm.Asm.Crypto.Util
 open CodecAsm.Rv64
 
 /-- Header 128 bytes, then unchanged resolver descriptors, then 32-byte borrow records. -/

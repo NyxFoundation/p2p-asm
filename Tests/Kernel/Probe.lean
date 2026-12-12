@@ -20,39 +20,39 @@ namespace Kernel
 open CodecAsm.Rv64
 
 def program (kind : String) : Except String SAsm.Stmt :=
-  if kind == "copy" then Asm.Kernel.copyRegistered else
-  if kind == "kernel-quantum" then .ok Asm.Kernel.kernelQuantum else
-  if kind == "resolve" then Asm.Kernel.resolveRegistered else
-  if kind == "owned-issue" then Asm.Kernel.issueOwned else
-  if kind == "owned-reap" then Asm.Kernel.reapOwned else
+  if kind == "copy" then Libp2pAsm.Asm.Kernel.copyRegistered else
+  if kind == "kernel-quantum" then .ok Libp2pAsm.Asm.Kernel.kernelQuantum else
+  if kind == "resolve" then Libp2pAsm.Asm.Kernel.resolveRegistered else
+  if kind == "owned-issue" then Libp2pAsm.Asm.Kernel.issueOwned else
+  if kind == "owned-reap" then Libp2pAsm.Asm.Kernel.reapOwned else
   if kind.startsWith "connection-" then
     let op := (kind.drop 11).toString.toNat!
-    .ok (if op == 0 then Asm.Kernel.connectionAcquire else if op == 3 then Asm.Kernel.connectionCleanup else Asm.Kernel.connectionRelease (op == 1))
-  else if kind == "admit" then .ok Asm.Kernel.admitDatagram else
-  if kind == "charge" then .ok Asm.Kernel.charge else
-  if kind == "quantum" then .ok Asm.Kernel.nextQuantum else
-  if kind == "init-begin" then .ok Asm.Kernel.initBegin else
-  if kind == "init-resume" then .ok Asm.Kernel.initResume else
+    .ok (if op == 0 then Libp2pAsm.Asm.Kernel.connectionAcquire else if op == 3 then Libp2pAsm.Asm.Kernel.connectionCleanup else Libp2pAsm.Asm.Kernel.connectionRelease (op == 1))
+  else if kind == "admit" then .ok Libp2pAsm.Asm.Kernel.admitDatagram else
+  if kind == "charge" then .ok Libp2pAsm.Asm.Kernel.charge else
+  if kind == "quantum" then .ok Libp2pAsm.Asm.Kernel.nextQuantum else
+  if kind == "init-begin" then .ok Libp2pAsm.Asm.Kernel.initBegin else
+  if kind == "init-resume" then .ok Libp2pAsm.Asm.Kernel.initResume else
   if kind.startsWith "queue-" then
     let op := (kind.drop 6).toString.toNat!
     .ok (match op with
-      | 0 => Asm.Kernel.queueEnqueue false | 1 => Asm.Kernel.queueDequeue
-      | 2 => Asm.Kernel.queueReserve false | 3 => Asm.Kernel.queueReserve true
-      | _ => Asm.Kernel.queueEnqueue true)
+      | 0 => Libp2pAsm.Asm.Kernel.queueEnqueue false | 1 => Libp2pAsm.Asm.Kernel.queueDequeue
+      | 2 => Libp2pAsm.Asm.Kernel.queueReserve false | 3 => Libp2pAsm.Asm.Kernel.queueReserve true
+      | _ => Libp2pAsm.Asm.Kernel.queueEnqueue true)
   else if kind.startsWith "request-" then
     let op := (kind.drop 8).toString.toNat!
     .ok (match op with
-      | 0 => Asm.Kernel.requestIssue | 1 => Asm.Kernel.requestComplete
-      | 2 => Asm.Kernel.requestReap | 3 => Asm.Kernel.requestCleanup
-      | 4 => Asm.Kernel.requestStop false | 5 => Asm.Kernel.requestStop true | 6 => Asm.Kernel.requestNext | _ => Asm.Kernel.requestExpireNext)
+      | 0 => Libp2pAsm.Asm.Kernel.requestIssue | 1 => Libp2pAsm.Asm.Kernel.requestComplete
+      | 2 => Libp2pAsm.Asm.Kernel.requestReap | 3 => Libp2pAsm.Asm.Kernel.requestCleanup
+      | 4 => Libp2pAsm.Asm.Kernel.requestStop false | 5 => Libp2pAsm.Asm.Kernel.requestStop true | 6 => Libp2pAsm.Asm.Kernel.requestNext | _ => Libp2pAsm.Asm.Kernel.requestExpireNext)
   else if kind.startsWith "registry-" then
     let op := (kind.drop 9).toString.toNat!
-    if op == 0 then .ok Asm.Kernel.registryBegin else
-    if op == 1 then .ok Asm.Kernel.registryResume else
-    if op == 9 then .ok Asm.Kernel.registryEndStep else
-    .ok (Asm.Kernel.registryMutation op)
-  else if kind == "limits" || kind == "abi" then .ok Asm.Kernel.validateLimits else
-  if kind == "limits-export" then .ok Asm.Kernel.exportLimits else .error "unknown kernel leaf"
+    if op == 0 then .ok Libp2pAsm.Asm.Kernel.registryBegin else
+    if op == 1 then .ok Libp2pAsm.Asm.Kernel.registryResume else
+    if op == 9 then .ok Libp2pAsm.Asm.Kernel.registryEndStep else
+    .ok (Libp2pAsm.Asm.Kernel.registryMutation op)
+  else if kind == "limits" || kind == "abi" then .ok Libp2pAsm.Asm.Kernel.validateLimits else
+  if kind == "limits-export" then .ok Libp2pAsm.Asm.Kernel.exportLimits else .error "unknown kernel leaf"
 
 def checkSpec (kind : String) (f : Fixture) : IO Unit := do
   if !f.entered then return

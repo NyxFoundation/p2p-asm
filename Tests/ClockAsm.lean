@@ -15,12 +15,12 @@ def sampleWords (s : Sample) : List Word :=
   [BitVec.ofNat 64 s.sourceStatus, BitVec.ofNat 64 s.beforeNs,
    BitVec.ofNat 64 s.afterNs, BitVec.ofInt 64 s.seconds, BitVec.ofNat 64 s.nanos]
 
-def initial (s : Spec.Clock.State) (sample : Sample) (drift span : Nat) : Rv64.State :=
+def initial (s : Spec.Clock.State) (sample : Sample) (drift span : Nat) : _root_.CodecAsm.Rv64.State :=
   let data := Codegen.wordBytes (stateWords s ++ [0xcafed00d] ++ sampleWords sample)
   let m : Memory := { regions := #[
     { base := 0x20000, bytes := data.data.extract 0 40, writable := true },
     { base := 0x20028, bytes := data.data.extract 40 80, writable := false }] }
-  let machine : Rv64.State := {
+  let machine : _root_.CodecAsm.Rv64.State := {
     pc := 0x10000
     memory := m
     regs := Vector.ofFn fun i => BitVec.ofNat 64 (0xabc00000 + i.val) }

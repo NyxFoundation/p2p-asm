@@ -9,10 +9,10 @@ def evalClock (hex drift span : String) : Option ByteArray := do
   if bytes.length != 80 then none else do
     let maxDrift ← parseWord drift
     let maxSpan ← parseWord span
-    let memory : Rv64.Memory := { regions := #[
+    let memory : _root_.CodecAsm.Rv64.Memory := { regions := #[
       { base := 0x20000, bytes := bytes.toArray.extract 0 40, writable := true },
       { base := 0x20028, bytes := bytes.toArray.extract 40 80, writable := false }] }
-    let initial : Rv64.State := { pc := 0x10000, memory }
+    let initial : _root_.CodecAsm.Rv64.State := { pc := 0x10000, memory }
     let initial := (((initial.setReg .x10 0x20000).setReg .x11 0x20028)
       |>.setReg .x12 maxDrift).setReg .x13 maxSpan
     let code ← Asm.checkClock.lower.toOption

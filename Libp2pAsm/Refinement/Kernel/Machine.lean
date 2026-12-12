@@ -7,6 +7,7 @@ set_option maxHeartbeats 2000000
 
 namespace Libp2pAsm.Refinement.Kernel
 open CodecAsm.Rv64
+open Libp2pAsm.Asm
 
 private def increment (n : Word) : Word := if n < (-1 : Word) then 1 else 0
 
@@ -19,8 +20,8 @@ def generationPost (s : State) : State :=
 /-- Generic exact four-instruction correspondence, including every temporary and PC.
 Fetch/return and the entire registry operation are separate obligations. -/
 theorem generation_sequence (s : State) :
-    execSequence Asm.Kernel.generationCode s = .ok (generationPost s) := by
-  simp [Asm.Kernel.generationCode,execSequence,execInstr,writeReg,Bind.bind,Except.bind,generationPost,increment,
+    execSequence Libp2pAsm.Asm.Kernel.generationCode s = .ok (generationPost s) := by
+  simp [Libp2pAsm.Asm.Kernel.generationCode,execSequence,execInstr,writeReg,Bind.bind,Except.bind,generationPost,increment,
     LeanAsm.Rv64.State.getReg,LeanAsm.Rv64.State.setReg,LeanAsm.Rv64.State.advance,LeanAsm.Rv64.Reg.toNat]
   rfl
 
@@ -42,7 +43,7 @@ theorem increment_has_no_wrap (g : Word) :
 
 private def boundaryState (g : Nat) : State :=
   {pc := 0x10000,regs := (Vector.replicate 32 0).set 10 (BitVec.ofNat 64 g) (by decide)}
-private def generationProgram : Program := ⟨0x10000,Asm.Kernel.nextGeneration.flatten.toArray⟩
+private def generationProgram : Program := ⟨0x10000,Libp2pAsm.Asm.Kernel.nextGeneration.flatten.toArray⟩
 
 private def observes (input output retired : Nat) : Bool :=
   match runUntil generationProgram 0 32 (boundaryState input) with

@@ -44,13 +44,13 @@ private def usage : String :=
   "          quic-retry-check, rsa-pkcs1-sha256, rsa-pss-rsae-sha256.\n" ++
   "Protocol leaves: " ++ String.intercalate ", " Codegen.protocolNames ++ "."
 
-private def auxiliary (name : String) : Except String Rv64.SAsm.Stmt :=
+private def auxiliary (name : String) : Except String CodecAsm.Rv64.SAsm.Stmt :=
   match name with
   | "protobuf-varint" => .ok Asm.Codec.ProtobufVarint.decode
-  | "public-key" => Asm.Identity.PublicKey.decode
-  | "peer-id" => .ok Asm.Identity.PublicKey.peerId
-  | "time-decode" => .ok Asm.Identity.Time.decode
-  | "time-encode" => .ok Asm.Identity.Time.encode
+  | "public-key" => CryptoAsm.Asm.Identity.PublicKey.decode
+  | "peer-id" => .ok CryptoAsm.Asm.Identity.PublicKey.peerId
+  | "time-decode" => .ok CryptoAsm.Asm.Identity.Time.decode
+  | "time-encode" => .ok CryptoAsm.Asm.Identity.Time.encode
   | "quic-initial" => Asm.Crypto.Quic.Kdf.derive .initial
   | "quic-keys" => Asm.Crypto.Quic.Kdf.derive .keys
   | "quic-update" => Asm.Crypto.Quic.Kdf.derive .update
@@ -68,7 +68,7 @@ private def auxiliary (name : String) : Except String Rv64.SAsm.Stmt :=
       | some body => .ok body
       | none => .error "Unknown routine."
 
-private def routine (name : String) : Except String Rv64.SAsm.Stmt :=
+private def routine (name : String) : Except String CodecAsm.Rv64.SAsm.Stmt :=
   match name with
   | "add" => .ok Asm.addWords
   | "min" => .ok Asm.minWords
@@ -112,7 +112,7 @@ private def evalRoutine (name a b : String) : IO UInt32 := do
   let some lhs := Codegen.parseWord a | return 2
   let some rhs := Codegen.parseWord b | return 2
   let .ok code := body.lower | return 1
-  let initial : Rv64.State := { pc := 0x10000 }
+  let initial : _root_.CodecAsm.Rv64.State := { pc := 0x10000 }
   let state := ((initial.setReg .x10 lhs).setReg .x11 rhs).setReg .x8 0x11223344
   let .ok done := Rv64.runUntil { base := 0x10000, code } 0 32 state | return 1
   let output := [done.state.getReg .x10, done.state.getReg .x11, done.state.getReg .x8]

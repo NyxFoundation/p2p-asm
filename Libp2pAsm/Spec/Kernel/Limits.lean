@@ -1,3 +1,4 @@
+import CodecAsm.Spec.Codec.QuicVarint
 import QuicAsm.Spec.Limits
 import Libp2pAsm.Spec.Kernel.Words
 

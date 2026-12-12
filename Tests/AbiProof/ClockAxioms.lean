@@ -1,3 +1,5 @@
+import QuicAsm.Spec.Limits
+import Tests.AbiProof.Axioms
 import Tests.AbiProof.ClockEarly
 import Tests.AbiProof.ClockUpdate
 import CodecAsm.Rv64.Logic.WordHeap

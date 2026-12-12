@@ -1,3 +1,4 @@
+import CodecAsm.Spec.Codec.QuicVarint
 import Std
 
 namespace Libp2pAsm.Spec.Kernel
