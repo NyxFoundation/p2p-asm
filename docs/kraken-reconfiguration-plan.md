@@ -475,3 +475,15 @@ gossipsub `beacon_aggregate_and_proof` は p2p-asm 内にコードが無い。�
 [pq-devnet-5]: https://notes.ethereum.org/@ethpandaops/pq-devnet-5
 [goldilocks-asm]: https://github.com/NyxFoundation/goldilocks-asm
 [item-240]: item:240
+
+## 13. 抽出確定（2026-12-12、オーナー承認の反映）
+
+Phase 1 の blocker 3件と DAG 修正はオーナー承認済み（2026-12-12）。抽出の確定配置:
+
+| 確定 | 内容 |
+| --- | --- |
+| B1 | `Spec/Multistream`・`Spec/Ping`・`Spec/Limits`（と対応する Asm/Refinement/Tests）は quic-asm 帰属。p2p-asm は M4 使い側（M5 fixtures・CLI）を残す |
+| B2 | 凍結基盤（`Rv64/**`・`Asm/{Basic,Arithmetic}`・`Refinement/{Arithmetic,Registers}`・`Spec/Abi/Buffer`）と汎用 helper（`Asm/Crypto/{Util,Link}`・`Asm/Crypto/Quic/Common` span descriptor）は codec-asm に同梱。**依存グラフに `crypto-asm → codec-asm` の辺を追加**。最終 DAG: `p2p-asm → quic-asm → {crypto-asm, codec-asm}`、`crypto-asm → codec-asm`、下流 LeanAsm/Kraken |
+| B3 | `Spec/Identity/PublicKey`・`Asm/Identity/{PublicKey}`・`Refinement/Identity/{Peer*,Progress}` は crypto-asm 帰属。証明書チェーン認証（`Identity/Certificate/Authenticate` と `Asm/Identity/Certificate/Authenticate`）は quic-asm 帰属。p2p-asm 残置は認証利用面（M5 fixtures・CLI） |
+| 順序 | crypto-asm → codec-asm → quic-asm → p2p-asm スリム化。p2p-asm 本体の build/tests は抽出中も緑維持（重複は②末尾のスリム化差分で解消、branch+PR）。新規 3 リポは初回内容を直接 master に push（のちは branch+PR） |
+| レイアウト実装 | lantern 型の top-level ディレクトリを Lake の `srcDir` 持ち lean_lib で実装: `lean/<Ns>/{Spec,Refinement,Tests}`（lean_lib srcDir=lean）、`asm/rv64/<Ns>/Asm/**`（lean_lib srcDir=asm/rv64）、`platform/`・`tests/`（Python 差分）・`bench/`・`docs/`を同型配置。namespace/モジュール名は `CodecAsm`/`CryptoAsm`/`QuicAsm` へ機械置換 |
