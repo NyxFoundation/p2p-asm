@@ -17,6 +17,6 @@ run_cmd do
 #print axioms CodecAsm.Refinement.AsmBuffer.raw_trace
 #print axioms CodecAsm.Refinement.AsmBuffer.raw_refines_spec
 #print axioms CodecAsm.Refinement.AsmBuffer.resolve_table_embedded
-#print axioms Libp2pAsm.Refinement.AsmBuffer.invalid_access
-#print axioms Libp2pAsm.Refinement.AsmBuffer.invalid_count
+#print axioms CodecAsm.Refinement.AsmBuffer.invalid_access
+#print axioms CodecAsm.Refinement.AsmBuffer.invalid_count
 #print axioms Libp2pAsm.Tests.AbiProof.buffer_owned_span
