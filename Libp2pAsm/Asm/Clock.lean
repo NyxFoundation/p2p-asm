@@ -3,6 +3,8 @@ import CodecAsm.Asm.Basic
 namespace Libp2pAsm.Asm
 
 open CodecAsm.Rv64
+open _root_.CodecAsm.Asm.Crypto.Util
+open Libp2pAsm.Asm
 
 private def billion : SAsm.Stmt :=
   .block [.LUI .x17 (BitVec.ofNat 20 ((1000000000 + 2048) / 4096)),
