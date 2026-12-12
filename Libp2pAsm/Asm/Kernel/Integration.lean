@@ -1,6 +1,6 @@
 import Libp2pAsm.Asm.Kernel.Registry
 import Libp2pAsm.Asm.Kernel.Requests
-import CryptoAsm.Asm.Crypto.Link
+import CodecAsm.Asm.Crypto.Link
 
 namespace Libp2pAsm.Asm.Kernel
 open CodecAsm.Rv64 Crypto.Link

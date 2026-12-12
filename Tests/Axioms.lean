@@ -1,16 +1,16 @@
 import Libp2pAsm
 import CodecAsm.Refinement.Codec.Axioms
-import Tests.AsmCodecProof.Axioms
-import Tests.AsmCrypto.ProofAudit
-import Tests.HashCrypto.ProofAudit
+import CodecAsm.Tests.AsmCodecProof.Axioms
+import CryptoAsm.Tests.AsmCrypto.ProofAudit
+import QuicAsm.Tests.HashCrypto.ProofAudit
 import Tests.Aead.ProofAudit
 import Tests.Curve25519.ProofAudit
 import Tests.AbiProof.Axioms
 import Tests.Weierstrass.ProofAudit
 import Tests.AbiProof.ClockAxioms
-import Tests.QuicCrypto.ProofAudit
+import QuicAsm.Tests.QuicCrypto.ProofAudit
 import Tests.RSA.ProofAudit
-import Tests.Tls.ProofAudit
+import QuicAsm.Tests.Tls.ProofAudit
 import Tests.CertificateAuth.ProofAudit
 import Tests.Kernel.ProofAudit
 

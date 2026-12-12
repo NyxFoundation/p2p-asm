@@ -1,19 +1,19 @@
 import CodecAsm.Rv64.Execution
 import CodecAsm.Rv64.Encoding
-import Tests.Codec
-import Tests.Der
-import Tests.Identity
-import Tests.CertificateTime
-import Tests.CertificateAlgorithms
+import CodecAsm.Tests.Codec
+import CryptoAsm.Tests.Der
+import CryptoAsm.Tests.Identity
+import CryptoAsm.Tests.CertificateTime
+import CryptoAsm.Tests.CertificateAlgorithms
 import Tests.Certificate
-import Tests.AsmCodec
-import Tests.Buffer
-import Tests.Crypto
+import CodecAsm.Tests.AsmCodec
+import CodecAsm.Tests.Buffer
+import CryptoAsm.Tests.Crypto
 import Tests.Machine
 import Tests.Limits
 import Tests.Clock
 import Tests.ClockAsm
-import Tests.Connection
+import QuicAsm.Tests.Connection
 
 open CodecAsm.Rv64
 

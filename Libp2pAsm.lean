@@ -43,9 +43,9 @@ import CodecAsm.Refinement.AsmCodec.UnsignedEncodeCorrect
 import Libp2pAsm.Refinement.Clock.Contract
 import CryptoAsm.Asm.Identity.PublicKey
 import CryptoAsm.Asm.Identity.Time
-import CryptoAsm.Asm.Crypto.Quic.Kdf
-import CryptoAsm.Asm.Crypto.Quic.Packet
-import CryptoAsm.Asm.Crypto.Quic.Retry
+import CodecAsm.Asm.Crypto.Quic.Kdf
+import CodecAsm.Asm.Crypto.Quic.Packet
+import CodecAsm.Asm.Crypto.Quic.Retry
 import CryptoAsm.Refinement.Crypto.Quic.Helpers
 import CryptoAsm.Asm.Crypto.RSA.Api
 import CryptoAsm.Refinement.Crypto.RSA.Encoding
@@ -90,7 +90,7 @@ import CryptoAsm.Refinement.Identity.View
 import CryptoAsm.Spec.Identity.Certificate.Types
 import CryptoAsm.Spec.Identity.Certificate.Verify
 import CryptoAsm.Spec.Identity.Certificate.Issue
-import CryptoAsm.Asm.Crypto.Link
+import CodecAsm.Asm.Crypto.Link
 import CryptoAsm.Asm.Identity.Certificate.Usage
 import CryptoAsm.Asm.Identity.Certificate.Common
 import CryptoAsm.Asm.Identity.Certificate.Signature

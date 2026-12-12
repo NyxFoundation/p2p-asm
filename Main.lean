@@ -12,10 +12,10 @@ import CryptoAsm.Asm.Crypto.Weierstrass.Ecdsa
 import CodecAsm.Asm.Codec.Der
 import CryptoAsm.Asm.Identity.PublicKey
 import CryptoAsm.Asm.Identity.Time
-import CryptoAsm.Asm.Crypto.Quic.Kdf
-import CryptoAsm.Asm.Crypto.Quic.Number
-import CryptoAsm.Asm.Crypto.Quic.Packet
-import CryptoAsm.Asm.Crypto.Quic.Retry
+import CodecAsm.Asm.Crypto.Quic.Kdf
+import CodecAsm.Asm.Crypto.Quic.Number
+import CodecAsm.Asm.Crypto.Quic.Packet
+import CodecAsm.Asm.Crypto.Quic.Retry
 import CryptoAsm.Asm.Crypto.RSA.Api
 import CodecAsm.Codegen.Assembly
 import CodecAsm.Codegen.CodecProbe
