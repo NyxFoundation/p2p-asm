@@ -36,8 +36,8 @@ structure AggregatePiece where
 
 /-- ProofChunkMetadata: have/request bitvectors of 64 chunks. -/
 structure ProofChunkMetadata where
-  have : Nat      -- Bitvector[64] packed
-  request : Nat   -- Bitvector[64] packed
+  haveBits : Nat     -- Bitvector[64] packed (field named have in the EIP)
+  requestBits : Nat  -- Bitvector[64] packed (field named request in the EIP)
 
 /-- Proof chunk inclusion proof: depth-6 sibling branch. -/
 structure ChunkInclusionProof where
