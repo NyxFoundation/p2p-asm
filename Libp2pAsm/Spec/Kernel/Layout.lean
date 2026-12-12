@@ -3,6 +3,9 @@ import Libp2pAsm.Spec.Kernel.Limits
 
 namespace Libp2pAsm.Spec.Kernel
 
+abbrev Limits := QuicAsm.Spec.Limits
+open Libp2pAsm.Spec.Kernel
+
 def align (n a : Nat) : Nat := ((n+a-1)/a)*a
 
 def kernelAreas (l : Limits) : List Nat :=

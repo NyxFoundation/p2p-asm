@@ -3,6 +3,9 @@ import Libp2pAsm.Spec.Kernel.Words
 
 namespace Libp2pAsm.Spec.Kernel
 
+abbrev Limits := QuicAsm.Spec.Limits
+open Libp2pAsm.Spec.Kernel
+
 def requestOffset (slot : Nat) : Nat := 32+16*slot
 
 def payloadOffset (a : Array Nat) (slot : Nat) : Nat := 32+16*a[0]!+slot*(a[12]!/8)

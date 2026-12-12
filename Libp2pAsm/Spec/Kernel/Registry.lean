@@ -4,6 +4,9 @@ import CodecAsm.Spec.Abi.Buffer
 
 namespace Libp2pAsm.Spec.Kernel
 
+abbrev Limits := QuicAsm.Spec.Limits
+open Libp2pAsm.Spec.Kernel
+
 structure Slot where
   generation : Nat := 0
   base : Nat := 0

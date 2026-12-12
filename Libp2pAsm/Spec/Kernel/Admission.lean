@@ -3,6 +3,9 @@ import Libp2pAsm.Spec.Kernel.Words
 
 namespace Libp2pAsm.Spec.Kernel
 
+abbrev Limits := QuicAsm.Spec.Limits
+open Libp2pAsm.Spec.Kernel
+
 structure Window where
   epoch : Nat
   datagrams : Nat

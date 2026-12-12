@@ -4,6 +4,9 @@ import Libp2pAsm.Spec.Kernel.Requests
 
 namespace Libp2pAsm.Spec.Kernel
 
+abbrev Limits := QuicAsm.Spec.Limits
+open Libp2pAsm.Spec.Kernel
+
 def replaceWords (a : List Nat) (offset : Nat) (xs : List Nat) : List Nat :=
   a.take offset ++ xs ++ a.drop (offset+xs.length)
 

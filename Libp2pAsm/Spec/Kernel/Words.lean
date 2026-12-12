@@ -3,6 +3,9 @@ import Std
 
 namespace Libp2pAsm.Spec.Kernel
 
+abbrev Limits := QuicAsm.Spec.Limits
+open Libp2pAsm.Spec.Kernel
+
 def wordMax : Nat := 2^64-1
 
 def pack (xs : List Nat) : List UInt8 := xs.flatMap fun n =>

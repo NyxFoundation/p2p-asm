@@ -3,6 +3,9 @@ import Libp2pAsm.Spec.Kernel.Words
 
 namespace Libp2pAsm.Spec.Kernel
 
+abbrev Limits := QuicAsm.Spec.Limits
+open Libp2pAsm.Spec.Kernel
+
 def starts (a : Array Nat) (i now width : Nat) : List Nat :=
   if now-a[i]! < width then [a[i]!,a[i+1]!,a[i+2]!] else
     [now-now%width,0,if (now-a[i]!)/width == 1 then a[i+1]! else 0]
