@@ -1,17 +1,18 @@
 import Libp2pAsm.Asm.Clock
 import Libp2pAsm.Spec.Clock
-import Libp2pAsm.Rv64.Logic.RelocationTrace
-import Libp2pAsm.Rv64.Logic.WordMemory
-import Libp2pAsm.Rv64.Logic.WriteFrame
+import CodecAsm.Rv64.Logic.RelocationTrace
+import CodecAsm.Rv64.Logic.WordMemory
+import CodecAsm.Rv64.Logic.WriteFrame
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64 Rv64.Logic
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-def program : Program := ⟨65536, Asm.checkClock.flatten.toArray⟩
+def program : CodecAsm.Rv64.Program := ⟨65536, Asm.checkClock.flatten.toArray⟩
 
 theorem lowered : Asm.checkClock.lower = .ok program.code := by rfl
 

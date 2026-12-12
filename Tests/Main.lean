@@ -1,21 +1,21 @@
-import Libp2pAsm.Rv64.Execution
-import Libp2pAsm.Rv64.Encoding
-import Tests.Codec
-import Tests.Der
-import Tests.Identity
-import Tests.CertificateTime
-import Tests.CertificateAlgorithms
+import CodecAsm.Rv64.Execution
+import CodecAsm.Rv64.Encoding
+import CodecAsm.Tests.Codec
+import CryptoAsm.Tests.Der
+import CryptoAsm.Tests.Identity
+import CryptoAsm.Tests.CertificateTime
+import CryptoAsm.Tests.CertificateAlgorithms
 import Tests.Certificate
-import Tests.AsmCodec
-import Tests.Buffer
-import Tests.Crypto
+import CodecAsm.Tests.AsmCodec
+import CodecAsm.Tests.Buffer
+import CryptoAsm.Tests.Crypto
 import Tests.Machine
 import Tests.Limits
 import Tests.Clock
 import Tests.ClockAsm
-import Tests.Connection
+import QuicAsm.Tests.Connection
 
-open Libp2pAsm.Rv64
+open _root_.CodecAsm.Rv64
 
 private def check (name : String) (ok : Bool) : IO Unit := do
   unless ok do throw (IO.userError s!"FAIL: {name}")
@@ -71,17 +71,17 @@ def main : IO Unit := do
   testExecution
   testMemory
   testEncoding
-  Libp2pAsm.Tests.Machine.run
+  Machine.run
   Libp2pAsm.Tests.Limits.run
-  Libp2pAsm.Tests.Clock.run
-  Libp2pAsm.Tests.ClockAsm.run
-  Libp2pAsm.Tests.Codec.run
-  Libp2pAsm.Tests.Der.run
-  Libp2pAsm.Tests.Identity.run
-  Libp2pAsm.Tests.CertificateTime.run
-  Libp2pAsm.Tests.CertificateAlgorithms.run
-  Libp2pAsm.Tests.CertificateUnit.run
-  Libp2pAsm.Tests.AsmCodec.run
-  Libp2pAsm.Tests.Buffer.run
-  Libp2pAsm.Tests.Crypto.run
-  Libp2pAsm.Tests.Connection.run
+  Clock.run
+  ClockAsm.run
+  CodecAsm.Tests.Codec.run
+  CryptoAsm.Tests.Der.run
+  CryptoAsm.Tests.Identity.run
+  CryptoAsm.Tests.CertificateTime.run
+  CryptoAsm.Tests.CertificateAlgorithms.run
+  CertificateUnit.run
+  CodecAsm.Tests.AsmCodec.run
+  CodecAsm.Tests.Buffer.run
+  CryptoAsm.Tests.Crypto.run
+  QuicAsm.Tests.Connection.run

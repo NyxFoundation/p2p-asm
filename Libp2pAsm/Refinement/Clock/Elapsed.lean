@@ -3,13 +3,14 @@ import Libp2pAsm.Refinement.Clock.ElapsedArithmetic
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64 Rv64.Logic AsmCodec
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec
 
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 3000000
 
-theorem backwards_wall_trace (s : State) (old : RawState) (sample : RawSample) (base ptr drift span : Word)
+theorem backwards_wall_trace (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base ptr drift span : CodecAsm.Rv64.Word)
     (hra : s.getReg .x1 = 0) (hr : SampleReady s old sample base ptr drift span)
     (hbad : sample.seconds.toInt < old.seconds.toInt ∨
       (sample.seconds = old.seconds ∧ ¬old.nanos ≤ sample.nanos)) :
@@ -24,20 +25,20 @@ theorem backwards_wall_trace (s : State) (old : RawState) (sample : RawSample) (
     obtain ⟨heq, hns⟩ := hbad.resolve_left hlt
     clock_mutation_finish 8
 
-def DifferenceReady (s : State) (base high low mono drift : Word) : Prop :=
+def DifferenceReady (s : CodecAsm.Rv64.State) (base high low mono drift : CodecAsm.Rv64.Word) : Prop :=
   s.getReg .x5 = base ∧ s.getReg .x28 = high ∧ s.getReg .x29 = low ∧
     s.getReg .x11 = mono ∧ s.getReg .x12 = drift
 
-def nanosWith (old : RawState) (sample : RawSample) (factor : Word) : Word :=
+def nanosWith (old : RawState) (sample : RawSample) (factor : CodecAsm.Rv64.Word) : CodecAsm.Rv64.Word :=
   if sample.nanos < old.nanos then sample.nanos+factor-old.nanos else sample.nanos-old.nanos
 
-def lowWith (seconds nanos factor : Word) : Word := seconds*factor+nanos
+def lowWith (seconds nanos factor : CodecAsm.Rv64.Word) : CodecAsm.Rv64.Word := seconds*factor+nanos
 
-def highWith (seconds nanos factor : Word) : Word :=
+def highWith (seconds nanos factor : CodecAsm.Rv64.Word) : CodecAsm.Rv64.Word :=
   BitVec.ofNat 64 (seconds.toNat*factor.toNat/2^64)+
     (if lowWith seconds nanos factor < seconds*factor then 1 else 0)
 
-def ProductReady (s : State) (base seconds nanos factor after before drift : Word) : Prop :=
+def ProductReady (s : CodecAsm.Rv64.State) (base seconds nanos factor after before drift : CodecAsm.Rv64.Word) : Prop :=
   s.getReg .x5 = base ∧ s.getReg .x30 = seconds ∧ s.getReg .x16 = nanos ∧
     s.getReg .x17 = factor ∧ s.getReg .x31 = after ∧ s.getReg .x7 = before ∧ s.getReg .x12 = drift
 
@@ -51,7 +52,7 @@ macro "clock_parts_finish " n:term : tactic => `(tactic| (
     exact .nil _
   all_goals simp_all [ProductReady, getReg_setReg]))
 
-theorem parts_prefix (s : State) (old : RawState) (sample : RawSample) (base factor drift : Word)
+theorem parts_prefix (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base factor drift : CodecAsm.Rv64.Word)
     (hbase : s.getReg .x5 = base) (hold : s.getReg .x7 = old.afterNs)
     (holdseconds : s.getReg .x28 = old.seconds) (holdnanos : s.getReg .x29 = old.nanos)
     (hbillion : s.getReg .x17 = factor) (hdrift : s.getReg .x12 = drift)
@@ -80,7 +81,7 @@ theorem parts_prefix (s : State) (old : RawState) (sample : RawSample) (base fac
     clock_parts_finish 6
 
 
-theorem product_prefix (s : State) (base seconds nanos factor after before drift : Word)
+theorem product_prefix (s : CodecAsm.Rv64.State) (base seconds nanos factor after before drift : CodecAsm.Rv64.Word)
     (hr : ProductReady s base seconds nanos factor after before drift) :
     ∃ t, WriteTrace program 0 0 0 6 (atPC s 66216) t ∧ t.pc = 66240 ∧
       DifferenceReady t base (highWith seconds nanos factor) (lowWith seconds nanos factor)
@@ -94,7 +95,7 @@ theorem product_prefix (s : State) (base seconds nanos factor after before drift
   all_goals simp_all [DifferenceReady, highWith, lowWith, getReg_setReg,
     LeanAsm.Rv64.mulhu_nat]
 
-theorem elapsed_words_prefix (s : State) (old : RawState) (sample : RawSample) (base factor drift : Word)
+theorem elapsed_words_prefix (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base factor drift : CodecAsm.Rv64.Word)
     (hbase : s.getReg .x5 = base) (hold : s.getReg .x7 = old.afterNs)
     (holdseconds : s.getReg .x28 = old.seconds) (holdnanos : s.getReg .x29 = old.nanos)
     (hbillion : s.getReg .x17 = factor) (hdrift : s.getReg .x12 = drift)
@@ -112,7 +113,7 @@ theorem elapsed_words_prefix (s : State) (old : RawState) (sample : RawSample) (
   exact ⟨n+6, t, by omega, ht.append (writeTrace_at_pc hp htp), hpp, hrp, hmp.trans hm, hap.trans ha⟩
 
 
-theorem elapsed_prefix (s : State) (old : RawState) (sample : RawSample) (base ptr drift span : Word)
+theorem elapsed_prefix (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base ptr drift span : CodecAsm.Rv64.Word)
     (hr : SampleReady s old sample base ptr drift span)
     (hseconds : old.seconds.toInt ≤ sample.seconds.toInt)
     (hequal : sample.seconds = old.seconds → old.nanos ≤ sample.nanos) :

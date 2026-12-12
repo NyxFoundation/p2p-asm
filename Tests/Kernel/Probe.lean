@@ -1,4 +1,5 @@
 import Tests.Kernel.Support
+import CodecAsm.Rv64.SAsm
 import Libp2pAsm.Asm.Kernel.Limits
 import Libp2pAsm.Spec.Kernel.Limits
 import Libp2pAsm.Asm.Kernel.Registry
@@ -16,43 +17,43 @@ import Libp2pAsm.Spec.Kernel.Connections
 import Libp2pAsm.Asm.Kernel.Integration
 import Libp2pAsm.Spec.Kernel.Integration
 
-namespace Libp2pAsm.Tests.Kernel
-open Rv64
+namespace Kernel
+open _root_.CodecAsm.Rv64
 
 def program (kind : String) : Except String SAsm.Stmt :=
-  if kind == "copy" then Asm.Kernel.copyRegistered else
-  if kind == "kernel-quantum" then .ok Asm.Kernel.kernelQuantum else
-  if kind == "resolve" then Asm.Kernel.resolveRegistered else
-  if kind == "owned-issue" then Asm.Kernel.issueOwned else
-  if kind == "owned-reap" then Asm.Kernel.reapOwned else
+  if kind == "copy" then Libp2pAsm.Asm.Kernel.copyRegistered else
+  if kind == "kernel-quantum" then .ok Libp2pAsm.Asm.Kernel.kernelQuantum else
+  if kind == "resolve" then Libp2pAsm.Asm.Kernel.resolveRegistered else
+  if kind == "owned-issue" then Libp2pAsm.Asm.Kernel.issueOwned else
+  if kind == "owned-reap" then Libp2pAsm.Asm.Kernel.reapOwned else
   if kind.startsWith "connection-" then
     let op := (kind.drop 11).toString.toNat!
-    .ok (if op == 0 then Asm.Kernel.connectionAcquire else if op == 3 then Asm.Kernel.connectionCleanup else Asm.Kernel.connectionRelease (op == 1))
-  else if kind == "admit" then .ok Asm.Kernel.admitDatagram else
-  if kind == "charge" then .ok Asm.Kernel.charge else
-  if kind == "quantum" then .ok Asm.Kernel.nextQuantum else
-  if kind == "init-begin" then .ok Asm.Kernel.initBegin else
-  if kind == "init-resume" then .ok Asm.Kernel.initResume else
+    .ok (if op == 0 then Libp2pAsm.Asm.Kernel.connectionAcquire else if op == 3 then Libp2pAsm.Asm.Kernel.connectionCleanup else Libp2pAsm.Asm.Kernel.connectionRelease (op == 1))
+  else if kind == "admit" then .ok Libp2pAsm.Asm.Kernel.admitDatagram else
+  if kind == "charge" then .ok Libp2pAsm.Asm.Kernel.charge else
+  if kind == "quantum" then .ok Libp2pAsm.Asm.Kernel.nextQuantum else
+  if kind == "init-begin" then .ok Libp2pAsm.Asm.Kernel.initBegin else
+  if kind == "init-resume" then .ok Libp2pAsm.Asm.Kernel.initResume else
   if kind.startsWith "queue-" then
     let op := (kind.drop 6).toString.toNat!
     .ok (match op with
-      | 0 => Asm.Kernel.queueEnqueue false | 1 => Asm.Kernel.queueDequeue
-      | 2 => Asm.Kernel.queueReserve false | 3 => Asm.Kernel.queueReserve true
-      | _ => Asm.Kernel.queueEnqueue true)
+      | 0 => Libp2pAsm.Asm.Kernel.queueEnqueue false | 1 => Libp2pAsm.Asm.Kernel.queueDequeue
+      | 2 => Libp2pAsm.Asm.Kernel.queueReserve false | 3 => Libp2pAsm.Asm.Kernel.queueReserve true
+      | _ => Libp2pAsm.Asm.Kernel.queueEnqueue true)
   else if kind.startsWith "request-" then
     let op := (kind.drop 8).toString.toNat!
     .ok (match op with
-      | 0 => Asm.Kernel.requestIssue | 1 => Asm.Kernel.requestComplete
-      | 2 => Asm.Kernel.requestReap | 3 => Asm.Kernel.requestCleanup
-      | 4 => Asm.Kernel.requestStop false | 5 => Asm.Kernel.requestStop true | 6 => Asm.Kernel.requestNext | _ => Asm.Kernel.requestExpireNext)
+      | 0 => Libp2pAsm.Asm.Kernel.requestIssue | 1 => Libp2pAsm.Asm.Kernel.requestComplete
+      | 2 => Libp2pAsm.Asm.Kernel.requestReap | 3 => Libp2pAsm.Asm.Kernel.requestCleanup
+      | 4 => Libp2pAsm.Asm.Kernel.requestStop false | 5 => Libp2pAsm.Asm.Kernel.requestStop true | 6 => Libp2pAsm.Asm.Kernel.requestNext | _ => Libp2pAsm.Asm.Kernel.requestExpireNext)
   else if kind.startsWith "registry-" then
     let op := (kind.drop 9).toString.toNat!
-    if op == 0 then .ok Asm.Kernel.registryBegin else
-    if op == 1 then .ok Asm.Kernel.registryResume else
-    if op == 9 then .ok Asm.Kernel.registryEndStep else
-    .ok (Asm.Kernel.registryMutation op)
-  else if kind == "limits" || kind == "abi" then .ok Asm.Kernel.validateLimits else
-  if kind == "limits-export" then .ok Asm.Kernel.exportLimits else .error "unknown kernel leaf"
+    if op == 0 then .ok Libp2pAsm.Asm.Kernel.registryBegin else
+    if op == 1 then .ok Libp2pAsm.Asm.Kernel.registryResume else
+    if op == 9 then .ok Libp2pAsm.Asm.Kernel.registryEndStep else
+    .ok (Libp2pAsm.Asm.Kernel.registryMutation op)
+  else if kind == "limits" || kind == "abi" then .ok Libp2pAsm.Asm.Kernel.validateLimits else
+  if kind == "limits-export" then .ok Libp2pAsm.Asm.Kernel.exportLimits else .error "unknown kernel leaf"
 
 def checkSpec (kind : String) (f : Fixture) : IO Unit := do
   if !f.entered then return
@@ -132,7 +133,7 @@ def run (kind : String) (dir : System.FilePath) : IO Unit := do
   let .ok stmt := program kind | throw (IO.userError "unknown leaf")
   let .ok code := stmt.lower | throw (IO.userError "lower failed")
   let .ok bytes := encodeProgram code | throw (IO.userError "encode failed")
-  IO.FS.writeFile (dir/"protocol.S") (Codegen.assembly code)
+  IO.FS.writeFile (dir/"protocol.S") (_root_.CodecAsm.Codegen.assembly code)
   IO.FS.writeBinFile (dir/"encoded.bin") bytes
   let .ok json := Lean.Json.parse (← IO.FS.readFile (dir/"cases.json"))
     | throw (IO.userError "invalid JSON")
@@ -144,7 +145,7 @@ def run (kind : String) (dir : System.FilePath) : IO Unit := do
     checkSpec kind f
     let start := initial f
     let want := expected f start
-    check "program mapping" ((LeanAsm.Rv64.Image.mk (0x10000 : Word) code).valid start.memory)
+    check "program mapping" ((LeanAsm.Rv64.Image.mk (0x10000 : CodecAsm.Rv64.Word) code).valid start.memory)
     let done ← match checkedLoop ⟨0x10000,code⟩ f 16777216 start 0 with
       | .ok d => pure d | .error e => throw (IO.userError s!"{f.label}: {e}")
     IO.FS.writeBinFile (dir/s!"case-{idx}.before.bin") (snapshot start)
@@ -160,4 +161,4 @@ def main (args : List String) : IO Unit := do
   match args with
   | [kind,dir] => run kind dir
   | _ => throw (IO.userError "usage: kernel-probe kind directory")
-end Libp2pAsm.Tests.Kernel
+end Kernel

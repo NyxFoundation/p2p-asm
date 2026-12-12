@@ -1,26 +1,27 @@
 import Libp2pAsm.Asm.Clock
 import Libp2pAsm.Spec.Clock
-import Libp2pAsm.Codegen.Input
-import Libp2pAsm.Rv64.Execution
+import CodecAsm.Codegen.Input
+import CodecAsm.Rv64.Execution
 
-namespace Libp2pAsm.Tests.ClockAsm
+namespace ClockAsm
 
-open Rv64 Spec.Clock
+open _root_.CodecAsm.Rv64
+open _root_.Libp2pAsm.Spec.Clock
 
-def stateWords (s : Spec.Clock.State) : List Word :=
+def stateWords (s : _root_.Libp2pAsm.Spec.Clock.State) : List CodecAsm.Rv64.Word :=
   [BitVec.ofNat 64 s.mode, BitVec.ofNat 64 s.afterNs,
    BitVec.ofInt 64 s.seconds, BitVec.ofNat 64 s.nanos]
 
-def sampleWords (s : Sample) : List Word :=
+def sampleWords (s : Sample) : List CodecAsm.Rv64.Word :=
   [BitVec.ofNat 64 s.sourceStatus, BitVec.ofNat 64 s.beforeNs,
    BitVec.ofNat 64 s.afterNs, BitVec.ofInt 64 s.seconds, BitVec.ofNat 64 s.nanos]
 
-def initial (s : Spec.Clock.State) (sample : Sample) (drift span : Nat) : Rv64.State :=
-  let data := Codegen.wordBytes (stateWords s ++ [0xcafed00d] ++ sampleWords sample)
-  let m : Memory := { regions := #[
+def initial (s : _root_.Libp2pAsm.Spec.Clock.State) (sample : Sample) (drift span : Nat) : _root_.CodecAsm.Rv64.State :=
+  let data := _root_.CodecAsm.Codegen.wordBytes (stateWords s ++ [0xcafed00d] ++ sampleWords sample)
+  let m : CodecAsm.Rv64.Memory := { regions := #[
     { base := 0x20000, bytes := data.data.extract 0 40, writable := true },
     { base := 0x20028, bytes := data.data.extract 40 80, writable := false }] }
-  let machine : Rv64.State := {
+  let machine : _root_.CodecAsm.Rv64.State := {
     pc := 0x10000
     memory := m
     regs := Vector.ofFn fun i => BitVec.ofNat 64 (0xabc00000 + i.val) }
@@ -28,17 +29,17 @@ def initial (s : Spec.Clock.State) (sample : Sample) (drift span : Nat) : Rv64.S
   (((machine.setReg .x10 0x20000).setReg .x11 0x20028).setReg .x12
     (BitVec.ofNat 64 drift)).setReg .x13 (BitVec.ofNat 64 span)
 
-def compare (s : Spec.Clock.State) (sample : Sample) (drift span : Nat) : IO Unit := do
-  let .ok code := Asm.checkClock.lower | throw (IO.userError "Clock lowering failed.")
+def compare (s : _root_.Libp2pAsm.Spec.Clock.State) (sample : Sample) (drift span : Nat) : IO Unit := do
+  let .ok code := _root_.Libp2pAsm.Asm.checkClock.lower | throw (IO.userError "Clock lowering failed.")
   let input := initial s sample drift span
   let .ok result := runUntil { base := 0x10000, code } 0 256 input
     | throw (IO.userError "Clock ASM trapped.")
   let (status, expected) := update s sample drift span
   unless result.state.getReg .x10 == BitVec.ofNat 64 status.code do
     throw (IO.userError s!"Clock status mismatch: {repr s}, {repr sample}, {drift}/{span}")
-  let expectedBytes := (Codegen.wordBytes (stateWords expected ++ [0xcafed00d])).data
+  let expectedBytes := (_root_.CodecAsm.Codegen.wordBytes (stateWords expected ++ [0xcafed00d])).data
   let expectedMemory := input.memory.regions.modify 0 (fun r => { r with bytes := expectedBytes })
-  let snapshot := fun (regions : Array Region) => regions.map fun r => (r.base, r.bytes, r.writable)
+  let snapshot := fun (regions : Array CodecAsm.Rv64.Region) => regions.map fun r => (r.base, r.bytes, r.writable)
   unless snapshot result.state.memory.regions == snapshot expectedMemory do
     throw (IO.userError s!"Clock memory mismatch: {repr s}, {repr sample}")
   for r in [.x1, .x2, .x3, .x4, .x8, .x9, .x18, .x19, .x20, .x21,
@@ -67,4 +68,4 @@ def run : IO Unit := do
   compare {} sample 1 2
   IO.println "PASS: should match clock ASM with signed epochs, 128-bit drift and recovery states"
 
-end Libp2pAsm.Tests.ClockAsm
+end ClockAsm

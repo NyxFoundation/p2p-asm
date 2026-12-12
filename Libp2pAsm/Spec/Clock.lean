@@ -1,4 +1,4 @@
-import Libp2pAsm.Spec.Limits
+import QuicAsm.Spec.Limits
 
 namespace Libp2pAsm.Spec.Clock
 

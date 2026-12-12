@@ -4,7 +4,7 @@ import Libp2pAsm.Spec.Kernel.Queue
 import Libp2pAsm.Spec.Kernel.Admission
 
 namespace Libp2pAsm.Refinement.Kernel
-open Spec.Kernel
+open Libp2pAsm.Spec.Kernel
 
 theorem release_inactive (s : Slot) : s.release.active = false := by
   simp [Slot.release, Slot.active]
@@ -89,7 +89,7 @@ theorem resolved_one_past_representable (base capacity offset length : Nat)
     base+offset+length ≤ wordMax := by omega
 
 theorem default_raw_serialization_valid :
-    Spec.Kernel.encodeLimits ({} : Spec.Limits) = .ok (pack ({} : Spec.Limits).wordFields) := by rfl
+    Spec.Kernel.encodeLimits ({} : QuicAsm.Spec.Limits) = .ok (pack ({} : QuicAsm.Spec.Limits).wordFields) := by rfl
 
 theorem reject_unrepresentable_raw_serialization :
     Spec.Kernel.encodeLimits {maxRegions := 2^64} = .error 1 := by rfl

@@ -1,7 +1,12 @@
+import CodecAsm.Spec.Codec.QuicVarint
 import Libp2pAsm.Spec.Kernel.Words
-import Libp2pAsm.Spec.Abi.Buffer
+import CodecAsm.Spec.Abi.Buffer
 
 namespace Libp2pAsm.Spec.Kernel
+
+open _root_.QuicAsm.Spec
+
+open Libp2pAsm.Spec.Kernel
 
 structure Slot where
   generation : Nat := 0

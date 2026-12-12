@@ -1,11 +1,12 @@
 import Libp2pAsm.Refinement.Clock.StateSpec
-import Libp2pAsm.Refinement.AsmCodec.Relocation
+import CodecAsm.Refinement.AsmCodec.Relocation
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64 Rv64.Logic AsmCodec
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec
 
-theorem trace_returns {whole : Program} {entry : Word} {start n : Nat} {s t : State}
+theorem trace_returns {whole : CodecAsm.Rv64.Program} {entry : CodecAsm.Rv64.Word} {start n : Nat} {s t : CodecAsm.Rv64.State}
     (hi : Invocation program whole entry (s.getReg .x1) start s.memory) (hpc : s.pc = entry)
     (hn : n ≤ 256) (ht : Trace program 0 n (proofEntry s) t) (hret : t.pc = 0) :
     Returns whole (relocated program entry) (s.getReg .x1) 256 s
@@ -25,12 +26,12 @@ theorem trace_returns {whole : Program} {entry : Word} {start n : Nat} {s t : St
     fun k u hk hp => hleaf.embed_prefix_inCode hi.slice hi.image.aligned hi.image.bounded hk hp⟩
 
 /-- Failure atomicity includes an empty actual-store trace, not only equal final bytes. -/
-def ReadOnlyReturn (whole : Program) (entry : Word) (s : State) (status : Spec.Clock.Status) : Prop :=
+def ReadOnlyReturn (whole : CodecAsm.Rv64.Program) (entry : CodecAsm.Rv64.Word) (s : CodecAsm.Rv64.State) (status : Spec.Clock.Status) : Prop :=
   ∃ done, Returns whole (relocated program entry) (s.getReg .x1) 256 s done ∧
     Output (BitVec.ofNat 64 status.code) 0 0 done.state ∧ done.state.memory = s.memory ∧
     WriteTrace whole (s.getReg .x1) 0 0 done.steps s done.state
 
-theorem readonly_return {whole : Program} {entry : Word} {start : Nat} {s : State}
+theorem readonly_return {whole : CodecAsm.Rv64.Program} {entry : CodecAsm.Rv64.Word} {start : Nat} {s : CodecAsm.Rv64.State}
     {status : Spec.Clock.Status}
     (hi : Invocation program whole entry (s.getReg .x1) start s.memory) (hpc : s.pc = entry)
     (ht : ∃ n t, n ≤ 256 ∧ WriteTrace program 0 0 0 n (atPC (proofEntry s) 65536) t ∧
@@ -46,7 +47,7 @@ theorem readonly_return {whole : Program} {entry : Word} {start : Nat} {s : Stat
     trace_returns hi hpc hn hw.trace hret, ?_, he.empty_memory, he⟩
   simpa [Output, relocateState] using hout
 
-theorem invalid_limits_embedded (whole : Program) (entry : Word) (start : Nat) (s : State)
+theorem invalid_limits_embedded (whole : CodecAsm.Rv64.Program) (entry : CodecAsm.Rv64.Word) (start : Nat) (s : CodecAsm.Rv64.State)
     (old : Spec.Clock.State) (sample : Spec.Clock.Sample)
     (hi : Invocation program whole entry (s.getReg .x1) start s.memory) (hpc : s.pc = entry)
     (hbad : s.getReg .x12 = 0 ∨ s.getReg .x13 = 0 ∨ s.getReg .x12 < s.getReg .x13) :
@@ -56,7 +57,7 @@ theorem invalid_limits_embedded (whole : Program) (entry : Word) (start : Nat) (
   apply invalid_limits_trace _ (proofEntry_ra s)
   simpa using hbad
 
-theorem invalid_state_embedded (whole : Program) (entry : Word) (start : Nat) (s : State)
+theorem invalid_state_embedded (whole : CodecAsm.Rv64.Program) (entry : CodecAsm.Rv64.Word) (start : Nat) (s : CodecAsm.Rv64.State)
     (old : RawState) (sample : Spec.Clock.Sample)
     (hi : Invocation program whole entry (s.getReg .x1) start s.memory) (hpc : s.pc = entry)
     (hstate : StateAt s.memory (s.getReg .x10) old)
@@ -69,7 +70,7 @@ theorem invalid_state_embedded (whole : Program) (entry : Word) (start : Nat) (s
   exact invalid_state_trace (proofEntry s) old (proofEntry_ra s) hi.image.memory
     (by simpa using hstate) (by simpa using hd) (by simpa using hs) (by simpa using hle) hbad
 
-theorem stopped_embedded (whole : Program) (entry : Word) (start : Nat) (s : State)
+theorem stopped_embedded (whole : CodecAsm.Rv64.Program) (entry : CodecAsm.Rv64.Word) (start : Nat) (s : CodecAsm.Rv64.State)
     (old : RawState) (sample : Spec.Clock.Sample)
     (hi : Invocation program whole entry (s.getReg .x1) start s.memory) (hpc : s.pc = entry)
     (hstate : StateAt s.memory (s.getReg .x10) old)

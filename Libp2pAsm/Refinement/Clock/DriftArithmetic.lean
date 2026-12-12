@@ -2,18 +2,18 @@ import Libp2pAsm.Refinement.Clock.Memory
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64
+open _root_.CodecAsm.Rv64
 
-def distanceLow (high low mono : Word) : Word :=
+def distanceLow (high low mono : CodecAsm.Rv64.Word) : CodecAsm.Rv64.Word :=
   if high = 0 then (if low < mono then mono-low else low-mono) else low-mono
 
-def distanceHigh (high low mono : Word) : Word :=
+def distanceHigh (high low mono : CodecAsm.Rv64.Word) : CodecAsm.Rv64.Word :=
   if high = 0 then 0 else high-(if low < mono then 1 else 0)
 
-def withinDrift (high low mono drift : Word) : Prop :=
+def withinDrift (high low mono drift : CodecAsm.Rv64.Word) : Prop :=
   distanceHigh high low mono = 0 ∧ distanceLow high low mono ≤ drift
 
-instance (high low mono drift : Word) : Decidable (withinDrift high low mono drift) :=
+instance (high low mono drift : CodecAsm.Rv64.Word) : Decidable (withinDrift high low mono drift) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
 theorem abs_nat_difference (a b : Nat) :
@@ -30,7 +30,7 @@ theorem abs_nat_difference (a b : Nat) :
     omega
 
 /-- Borrow across the low limb is checked before the low-limb drift comparison. -/
-theorem withinDrift_exact (high low mono drift : Word) :
+theorem withinDrift_exact (high low mono drift : CodecAsm.Rv64.Word) :
     withinDrift high low mono drift ↔
       (((high.toNat*2^64+low.toNat : Nat) : Int)-(mono.toNat : Int)).natAbs ≤ drift.toNat := by
   have hh := high.isLt

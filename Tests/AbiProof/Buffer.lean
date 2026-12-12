@@ -1,10 +1,10 @@
-import Libp2pAsm.Refinement.AsmBuffer.Table
-import Libp2pAsm.Refinement.AsmBuffer.Early
-import Libp2pAsm.Codegen.Input
+import CodecAsm.Refinement.AsmBuffer.Table
+import CodecAsm.Refinement.AsmBuffer.Early
+import CodecAsm.Codegen.Input
 
 namespace Libp2pAsm.Tests.AbiProof
 
-open Rv64 Rv64.Logic Refinement.AsmCodec Refinement.AsmBuffer Spec.Abi
+open CodecAsm.Rv64 _root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec CodecAsm.Refinement.AsmBuffer CodecAsm.Spec.Abi
 
 set_option maxRecDepth 8192
 set_option maxHeartbeats 2000000
@@ -17,7 +17,7 @@ structure Fixture where
   table : Word := 131104
 
 def metadata (f : Fixture) : Array UInt8 :=
-  (Codegen.wordBytes [f.ref.slot, f.ref.generation, f.ref.offset, f.ref.length,
+  (_root_.CodecAsm.Codegen.wordBytes [f.ref.slot, f.ref.generation, f.ref.offset, f.ref.length,
     f.region.generation, f.region.base, f.region.capacity, f.region.flags]).data
 
 def entry (f : Fixture) : State :=
@@ -25,7 +25,7 @@ def entry (f : Fixture) : State :=
   (((s.setReg .x1 524800).setReg .x10 f.table).setReg .x11 131072).setReg .x12 f.count |>.setReg .x13 f.access
 
 theorem metadata_size (f : Fixture) : (metadata f).size = 64 := by
-  simp [metadata, Codegen.wordBytes, List.range_succ, List.foldl]
+  simp [metadata, _root_.CodecAsm.Codegen.wordBytes, List.range_succ, List.foldl]
 
 theorem fixture_invocation (f : Fixture) :
     Invocation program (relocated program 524288) 524288 ((entry f).getReg .x1) 0 (entry f).memory := by

@@ -1,6 +1,11 @@
+import CodecAsm.Spec.Codec.QuicVarint
 import Libp2pAsm.Spec.Kernel.Words
 
 namespace Libp2pAsm.Spec.Kernel
+
+open _root_.QuicAsm.Spec
+
+open Libp2pAsm.Spec.Kernel
 
 def starts (a : Array Nat) (i now width : Nat) : List Nat :=
   if now-a[i]! < width then [a[i]!,a[i+1]!,a[i+2]!] else

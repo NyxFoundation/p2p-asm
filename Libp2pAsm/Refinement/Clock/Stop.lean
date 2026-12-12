@@ -2,14 +2,15 @@ import Libp2pAsm.Refinement.Clock.Symbolic
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64 Rv64.Logic AsmCodec
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec
 
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-theorem stop_trace (s : State) (old : RawState) (sample : RawSample) (base ptr drift span : Word)
-    (bytes : Array UInt8) (frame : List Region) (hra : s.getReg .x1 = 0)
+theorem stop_trace (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base ptr drift span : CodecAsm.Rv64.Word)
+    (bytes : Array UInt8) (frame : List CodecAsm.Rv64.Region) (hra : s.getReg .x1 = 0)
     (hr : Ready s old base ptr drift span) (hm : s.memory = heap base bytes true frame)
     (hv : (heap base bytes true frame).valid = true) (ha : base.toNat%8 = 0) (hb : 32 ≤ bytes.size)
     (hread : SampleAt s.memory ptr sample)

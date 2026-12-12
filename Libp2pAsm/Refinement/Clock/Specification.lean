@@ -3,7 +3,7 @@ import Libp2pAsm.Refinement.Clock.SpecGuards
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64
+open _root_.CodecAsm.Rv64
 
 theorem invalid_raw (old : RawState) (h : ¬validRaw old) :
     ¬old.mode ≤ 4 ∨ ((old.mode = 1 ∨ old.mode = 4) ∧ ¬old.nanos < 1000000000) := by
@@ -27,7 +27,7 @@ theorem running_nanos (old : RawState) (hv : validRaw old)
   · exact Or.inl (BitVec.eq_of_toNat_eq h)
   · exact Or.inr (BitVec.eq_of_toNat_eq h)
 
-theorem raw_refines_spec (old : RawState) (sample : RawSample) (drift span : Word) :
+theorem raw_refines_spec (old : RawState) (sample : RawSample) (drift span : CodecAsm.Rv64.Word) :
     Spec.Clock.update old.toSpec sample.toSpec drift.toNat span.toNat =
       ((rawUpdate old sample drift span).1, (rawUpdate old sample drift span).2.toSpec) := by
   by_cases hlim : drift = 0 ∨ span = 0 ∨ drift < span

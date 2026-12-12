@@ -1,16 +1,17 @@
 import Libp2pAsm.Asm.Kernel.Generation
-import Libp2pAsm.Rv64.Execution
-import Libp2pAsm.Refinement.Registers
+import CodecAsm.Rv64.Execution
+import CodecAsm.Refinement.Registers
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 2000000
 
 namespace Libp2pAsm.Refinement.Kernel
-open Rv64
+open _root_.CodecAsm.Rv64
+open Libp2pAsm.Asm
 
-private def increment (n : Word) : Word := if n < (-1 : Word) then 1 else 0
+private def increment (n : CodecAsm.Rv64.Word) : CodecAsm.Rv64.Word := if n < (-1 : CodecAsm.Rv64.Word) then 1 else 0
 
-def generationPost (s : State) : State :=
+def generationPost (s : CodecAsm.Rv64.State) : CodecAsm.Rv64.State :=
   let s₁ := (s.setReg .x5 (-1)).advance
   let s₂ := (s₁.setReg .x6 (increment (s.getReg .x10))).advance
   let s₃ := (s₂.setReg .x10 (s.getReg .x10 + increment (s.getReg .x10))).advance
@@ -18,13 +19,13 @@ def generationPost (s : State) : State :=
 
 /-- Generic exact four-instruction correspondence, including every temporary and PC.
 Fetch/return and the entire registry operation are separate obligations. -/
-theorem generation_sequence (s : State) :
-    execSequence Asm.Kernel.generationCode s = .ok (generationPost s) := by
-  simp [Asm.Kernel.generationCode,execSequence,execInstr,writeReg,Bind.bind,Except.bind,generationPost,increment,
+theorem generation_sequence (s : CodecAsm.Rv64.State) :
+    execSequence Libp2pAsm.Asm.Kernel.generationCode s = .ok (generationPost s) := by
+  simp [Libp2pAsm.Asm.Kernel.generationCode,execSequence,execInstr,writeReg,Bind.bind,Except.bind,generationPost,increment,
     LeanAsm.Rv64.State.getReg,LeanAsm.Rv64.State.setReg,LeanAsm.Rv64.State.advance,LeanAsm.Rv64.Reg.toNat]
   rfl
 
-theorem increment_has_no_wrap (g : Word) :
+theorem increment_has_no_wrap (g : CodecAsm.Rv64.Word) :
     (g + increment g).toNat = min (2^64-1) (g.toNat+1) := by
   unfold increment
   split
@@ -40,9 +41,9 @@ theorem increment_has_no_wrap (g : Word) :
       omega
     simp [he]
 
-private def boundaryState (g : Nat) : State :=
+private def boundaryState (g : Nat) : CodecAsm.Rv64.State :=
   {pc := 0x10000,regs := (Vector.replicate 32 0).set 10 (BitVec.ofNat 64 g) (by decide)}
-private def generationProgram : Program := ⟨0x10000,Asm.Kernel.nextGeneration.flatten.toArray⟩
+private def generationProgram : CodecAsm.Rv64.Program := ⟨0x10000,Libp2pAsm.Asm.Kernel.nextGeneration.flatten.toArray⟩
 
 private def observes (input output retired : Nat) : Bool :=
   match runUntil generationProgram 0 32 (boundaryState input) with

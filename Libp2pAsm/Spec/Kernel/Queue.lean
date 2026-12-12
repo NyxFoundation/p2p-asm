@@ -1,6 +1,11 @@
+import CodecAsm.Spec.Codec.QuicVarint
 import Libp2pAsm.Spec.Kernel.Words
 
 namespace Libp2pAsm.Spec.Kernel
+
+open _root_.QuicAsm.Spec
+
+open Libp2pAsm.Spec.Kernel
 
 structure Reservation where
   capacity : Nat

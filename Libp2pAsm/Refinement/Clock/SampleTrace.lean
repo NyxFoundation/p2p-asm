@@ -4,17 +4,18 @@ import Libp2pAsm.Refinement.Clock.SpecGuards
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64 Rv64.Logic AsmCodec
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec
 
-def sampleStatus (old : RawState) (sample : RawSample) (drift span : Word) : Word :=
+def sampleStatus (old : RawState) (sample : RawSample) (drift span : CodecAsm.Rv64.Word) : CodecAsm.Rv64.Word :=
   if monotonicBad old sample then 2 else if wallBad sample span then 1 else checkedStatus old sample drift
 
-def afterSampleBytes (old : RawState) (sample : RawSample) (drift span : Word) (bytes : Array UInt8) : Array UInt8 :=
+def afterSampleBytes (old : RawState) (sample : RawSample) (drift span : CodecAsm.Rv64.Word) (bytes : Array UInt8) : Array UInt8 :=
   if monotonicBad old sample then stopBytes bytes
   else if wallBad sample span then unavailableBytes bytes sample else checkedBytes old sample drift bytes
 
-theorem sample_trace (s : State) (old : RawState) (sample : RawSample) (base ptr drift span : Word)
-    (bytes : Array UInt8) (frame : List Region) (hra : s.getReg .x1 = 0)
+theorem sample_trace (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base ptr drift span : CodecAsm.Rv64.Word)
+    (bytes : Array UInt8) (frame : List CodecAsm.Rv64.Region) (hra : s.getReg .x1 = 0)
     (hr : Ready s old base ptr drift span) (hm : s.memory = heap base bytes true frame)
     (hv : (heap base bytes true frame).valid = true) (ha : base.toNat%8 = 0) (hb : 32 ≤ bytes.size)
     (hread : SampleAt s.memory ptr sample) :

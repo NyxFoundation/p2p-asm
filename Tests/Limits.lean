@@ -1,14 +1,14 @@
-import Libp2pAsm.Spec.Limits
+import QuicAsm.Spec.Limits
 
 namespace Libp2pAsm.Tests.Limits
 
-open Spec
+open _root_.QuicAsm.Spec
 
 private def check (name : String) (ok : Bool) : IO Unit := do
   unless ok do throw (IO.userError s!"FAIL: {name}")
 
 def run : IO Unit := do
-  let defaults : Limits := {}
+  let defaults : QuicAsm.Spec.Limits := {}
   check "should accept finite internally consistent default limits" defaults.validate.isOk
   check "should fit declared reservations inside the arena"
     (defaults.reservedBytes == 22560768 && defaults.reservedBytes ≤ defaults.arenaBytes)

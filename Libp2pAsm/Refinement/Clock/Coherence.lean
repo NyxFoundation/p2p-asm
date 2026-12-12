@@ -2,7 +2,7 @@ import Libp2pAsm.Refinement.Clock.Raw
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64
+open _root_.CodecAsm.Rv64
 
 theorem backwards_iff_negative (old : RawState) (sample : RawSample)
     (ho : old.nanos < 1000000000) (hn : sample.nanos < 1000000000) :
@@ -31,7 +31,7 @@ theorem elapsed_exact (old : RawState) (sample : RawSample)
   have hm := multiply_with_carry (secondsPart old sample) (nanosPart old sample) (nanosPart_small old sample ho hn)
   omega
 
-theorem coherent_exact (old : RawState) (sample : RawSample) (drift : Word)
+theorem coherent_exact (old : RawState) (sample : RawSample) (drift : CodecAsm.Rv64.Word)
     (ho : old.nanos < 1000000000) (hn : sample.nanos < 1000000000) (hm : old.afterNs ≤ sample.afterNs) :
     coherent old sample drift ↔ 0 ≤ wallElapsed old sample ∧
       (wallElapsed old sample - (sample.afterNs.toNat-old.afterNs.toNat : Nat)).natAbs ≤ drift.toNat := by

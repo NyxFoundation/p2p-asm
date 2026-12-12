@@ -1,11 +1,14 @@
+import CodecAsm.Asm.Basic
+import CodecAsm.Asm.Crypto.Util
+import CodecAsm.Rv64.SAsm
 import Lean
 import Libp2pAsm.Asm.Kernel.Common
 import Libp2pAsm.Spec.Kernel.Words
-import Libp2pAsm.Rv64.Execution
-import Libp2pAsm.Codegen.Assembly
+import CodecAsm.Rv64.Execution
+import CodecAsm.Codegen.Assembly
 
-namespace Libp2pAsm.Tests.Kernel
-open Rv64
+namespace Kernel
+open _root_.CodecAsm.Rv64
 
 structure Fixture where
   label : String
@@ -22,8 +25,8 @@ structure Fixture where
 
 def base (i : Nat) : Nat := 0x200000+0x10000*i
 
-def initial (f : Fixture) : State := Id.run do
-  let mut s : State := {
+def initial (f : Fixture) : CodecAsm.Rv64.State := Id.run do
+  let mut s : CodecAsm.Rv64.State := {
     pc := 0x10000,
     memory := ⟨f.regions.mapIdx (fun i xs =>
       ⟨BitVec.ofNat 64 (base i),xs.map Nat.toUInt8,i != 1 && i != 4⟩)⟩,
@@ -33,21 +36,21 @@ def initial (f : Fixture) : State := Id.run do
     s := s.setReg r (BitVec.ofNat 64 n)
   return s
 
-def snapshot (s : State) : ByteArray :=
+def snapshot (s : CodecAsm.Rv64.State) : ByteArray :=
   let rs := Spec.Kernel.pack ((List.finRange 32).map fun i =>
     if i.val == 0 then 0 else s.regs[i].toNat)
   ⟨s.memory.regions.foldl (fun xs r => xs ++ r.bytes) rs.toArray⟩
 
-def expected (f : Fixture) (s : State) : State :=
+def expected (f : Fixture) (s : CodecAsm.Rv64.State) : CodecAsm.Rv64.State :=
   let rs := s.memory.regions.mapIdx fun i r => {r with bytes := f.after[i]!.map Nat.toUInt8}
-  let s := Asm.Kernel.temps.foldl (fun s r => s.setReg r 0) s
+  let s := Libp2pAsm.Asm.Kernel.temps.foldl (fun s r => s.setReg r 0) s
   let s := ((s.setReg .x10 (BitVec.ofNat 64 f.status)).setReg .x11
     (BitVec.ofNat 64 f.first)).setReg .x12 (BitVec.ofNat 64 f.second)
   {s with pc := 0x80000,memory := ⟨rs⟩}
 
 def inside (a width start size : Nat) : Bool := start ≤ a && a+width ≤ start+size
 
-def accessAllowed (f : Fixture) (s : State) (i : Instr) : Bool :=
+def accessAllowed (f : Fixture) (s : CodecAsm.Rv64.State) (i : CodecAsm.Rv64.Instr) : Bool :=
   let acc := match i with
     | .LD _ b o => some (false,8,s.getReg b+o.signExtend 64)
     | .LBU _ b o => some (false,1,s.getReg b+o.signExtend 64)
@@ -63,7 +66,7 @@ def accessAllowed (f : Fixture) (s : State) (i : Instr) : Bool :=
     (!write && (inside a width f.args[2]! f.args[3]! ||
       f.extraReads.any (fun r => inside a width r[0]! r[1]!)))
 
-def checkedLoop (p : Program) (f : Fixture) : Nat → State → Nat → Except String Completed
+def checkedLoop (p : CodecAsm.Rv64.Program) (f : Fixture) : Nat → CodecAsm.Rv64.State → Nat → Except String Completed
   | 0,_,_ => .error "instruction bound exhausted"
   | fuel+1,s,n => do
     if s.pc == 0x80000 then return ⟨s,n⟩
@@ -74,4 +77,4 @@ def checkedLoop (p : Program) (f : Fixture) : Nat → State → Nat → Except S
 
 def check (label : String) (ok : Bool) : IO Unit :=
   unless ok do throw (IO.userError label)
-end Libp2pAsm.Tests.Kernel
+end Kernel

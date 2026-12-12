@@ -1,6 +1,11 @@
+import CodecAsm.Spec.Codec.QuicVarint
 import Libp2pAsm.Spec.Kernel.Words
 
 namespace Libp2pAsm.Spec.Kernel
+
+open _root_.QuicAsm.Spec
+
+open Libp2pAsm.Spec.Kernel
 
 def requestOffset (slot : Nat) : Nat := 32+16*slot
 

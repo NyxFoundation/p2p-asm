@@ -1,6 +1,12 @@
+import CodecAsm.Spec.Codec.QuicVarint
+import QuicAsm.Spec.Limits
 import Std
 
 namespace Libp2pAsm.Spec.Kernel
+
+open _root_.QuicAsm.Spec
+
+open Libp2pAsm.Spec.Kernel
 
 def wordMax : Nat := 2^64-1
 

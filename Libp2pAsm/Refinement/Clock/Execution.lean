@@ -3,12 +3,13 @@ import Libp2pAsm.Refinement.Clock.Specification
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64 Rv64.Logic AsmCodec
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic CodecAsm.Refinement.AsmCodec
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
-theorem raw_status_after_checks (old : RawState) (sample : RawSample) (drift span : Word)
+theorem raw_status_after_checks (old : RawState) (sample : RawSample) (drift span : CodecAsm.Rv64.Word)
     (hl : ¬(drift = 0 ∨ span = 0 ∨ drift < span)) (hv : validRaw old) (hm : old.mode ≠ 3) :
     BitVec.ofNat 64 (rawUpdate old sample drift span).1.code = sampleStatus old sample drift span := by
   unfold rawUpdate sampleStatus checkedStatus
@@ -26,8 +27,8 @@ theorem raw_status_after_checks (old : RawState) (sample : RawSample) (drift spa
   · simp only [if_pos hc]; rfl
   · simp only [if_neg hc]; rfl
 
-theorem raw_trace (s : State) (old : RawState) (sample : RawSample) (base ptr drift span : Word)
-    (bytes : Array UInt8) (frame : List Region) (hra : s.getReg .x1 = 0)
+theorem raw_trace (s : CodecAsm.Rv64.State) (old : RawState) (sample : RawSample) (base ptr drift span : CodecAsm.Rv64.Word)
+    (bytes : Array UInt8) (frame : List CodecAsm.Rv64.Region) (hra : s.getReg .x1 = 0)
     (hbase : s.getReg .x10 = base) (hptr : s.getReg .x11 = ptr)
     (hd : s.getReg .x12 = drift) (hspan : s.getReg .x13 = span)
     (hm : s.memory = heap base bytes true frame) (hv : (heap base bytes true frame).valid = true)

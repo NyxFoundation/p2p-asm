@@ -1,15 +1,18 @@
 import Libp2pAsm.Refinement.Clock.EarlyContract
-import Libp2pAsm.Codegen.Input
+import CodecAsm.Codegen.Input
 
 namespace Libp2pAsm.Tests.AbiProof.Clock
 
-open Rv64 Rv64.Logic Refinement.AsmCodec Refinement.Clock
+open _root_.CodecAsm.Rv64
+open _root_.CodecAsm.Rv64.Logic
+open CodecAsm.Refinement.AsmCodec
+open _root_.Libp2pAsm.Refinement.Clock
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
 def bytes (old : RawState) : Array UInt8 :=
-  (Codegen.wordBytes [old.mode, old.afterNs, old.seconds, old.nanos]).data
+  (_root_.CodecAsm.Codegen.wordBytes [old.mode, old.afterNs, old.seconds, old.nanos]).data
 
 def entry (old : RawState) (drift span : Word) : State :=
   let s : State := { pc := 524288, memory := heap 131072 (bytes old) true [] }
@@ -17,7 +20,7 @@ def entry (old : RawState) (drift span : Word) : State :=
     |>.setReg .x13 span
 
 theorem bytes_size (old : RawState) : (bytes old).size = 32 := by
-  simp [bytes, Codegen.wordBytes, List.range_succ, List.foldl]
+  simp [bytes, _root_.CodecAsm.Codegen.wordBytes, List.range_succ, List.foldl]
 
 theorem invocation (old : RawState) (drift span : Word) :
     Invocation program (relocated program 524288) 524288 ((entry old drift span).getReg .x1) 0
