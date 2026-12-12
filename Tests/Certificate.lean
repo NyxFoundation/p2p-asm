@@ -41,12 +41,12 @@ def run : IO Unit := do
     (match CryptoAsm.Spec.Identity.X509.certificate (sample (binding ++ binding)) with | .error .duplicate => true | _ => false)
   check "should reject a truncated CryptoAsm.Spec.Identity.X509.certificate header"
     (match CryptoAsm.Spec.Identity.X509.certificate [48] with | .error .truncated => true | _ => false)
-  for name in Codegen.Protocols.protocolNames do
-    let some (.ok body) := Codegen.Protocols.protocolRoutine name
+  for name in _root_.Libp2pAsm.Codegen.Protocols.protocolNames do
+    let some (.ok body) := _root_.Libp2pAsm.Codegen.Protocols.protocolRoutine name
       | throw (IO.userError s!"protocol routine unavailable: {name}")
     check s!"should lower and encode the advertised {name} routine"
       (match body.lower with | .ok code => (Rv64.encodeProgram code).isOk | _ => false)
   check "should reject unknown protocol routine names"
-    ((Codegen.Protocols.protocolRoutine "not-a-routine").isNone)
+    ((_root_.Libp2pAsm.Codegen.Protocols.protocolRoutine "not-a-routine").isNone)
 
 end CertificateUnit

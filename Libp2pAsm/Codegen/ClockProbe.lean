@@ -5,7 +5,7 @@ import CodecAsm.Rv64.Execution
 namespace Libp2pAsm.Codegen
 
 def evalClock (hex drift span : String) : Option ByteArray := do
-  let bytes ← parseHex hex
+  let bytes ← CodecAsm.Codegen.parseHex hex
   if bytes.length != 80 then none else do
     let maxDrift ← parseWord drift
     let maxSpan ← parseWord span
