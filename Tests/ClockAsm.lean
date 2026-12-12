@@ -1,11 +1,11 @@
 import Libp2pAsm.Asm.Clock
 import Libp2pAsm.Spec.Clock
-import Libp2pAsm.Codegen.Input
-import Libp2pAsm.Rv64.Execution
+import CodecAsm.Codegen.Input
+import CodecAsm.Rv64.Execution
 
-namespace Libp2pAsm.Tests.ClockAsm
+namespace ClockAsm
 
-open Rv64 Spec.Clock
+open CodecAsm.Rv64 Spec.Clock
 
 def stateWords (s : Spec.Clock.State) : List Word :=
   [BitVec.ofNat 64 s.mode, BitVec.ofNat 64 s.afterNs,
@@ -67,4 +67,4 @@ def run : IO Unit := do
   compare {} sample 1 2
   IO.println "PASS: should match clock ASM with signed epochs, 128-bit drift and recovery states"
 
-end Libp2pAsm.Tests.ClockAsm
+end ClockAsm

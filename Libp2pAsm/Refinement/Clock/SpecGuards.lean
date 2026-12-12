@@ -2,7 +2,7 @@ import Libp2pAsm.Refinement.Clock.Raw
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64
+open CodecAsm.Rv64
 
 theorem monotonic_guard (old : RawState) (sample : RawSample) :
     (sample.toSpec.sourceStatus ≥ 2 ∨ sample.toSpec.beforeNs ≥ 2^64 ∨ sample.toSpec.afterNs ≥ 2^64 ∨

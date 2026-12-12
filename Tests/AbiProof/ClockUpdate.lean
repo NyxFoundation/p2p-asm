@@ -1,9 +1,9 @@
 import Libp2pAsm.Refinement.Clock.Contract
-import Libp2pAsm.Codegen.Input
+import CodecAsm.Codegen.Input
 
-namespace Libp2pAsm.Tests.AbiProof.ClockUpdate
+namespace AbiProof.ClockUpdate
 
-open Rv64 Rv64.Logic Refinement.AsmCodec Refinement.Clock
+open CodecAsm.Rv64 Rv64.Logic Refinement.AsmCodec Refinement.Clock
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
@@ -136,4 +136,4 @@ theorem stopped_verified : Verified stopped := verify stopped (by unfold StateBy
 theorem stopped_expected : Spec.Clock.update stopped.old.toSpec stopped.sample.toSpec 1 1 =
     (.monotonicFailure, stopped.old.toSpec) := by decide
 
-end Libp2pAsm.Tests.AbiProof.ClockUpdate
+end AbiProof.ClockUpdate

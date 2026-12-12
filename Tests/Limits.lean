@@ -1,6 +1,6 @@
-import Libp2pAsm.Spec.Limits
+import QuicAsm.Spec.Limits
 
-namespace Libp2pAsm.Tests.Limits
+namespace Limits
 
 open Spec
 
@@ -33,4 +33,4 @@ def run : IO Unit := do
     check "should reject omitted, overflowing or inconsistent resource limits" (!limits.validate.isOk)
   IO.println "PASS: should validate finite limits, completion reservations and arena accounting"
 
-end Libp2pAsm.Tests.Limits
+end Limits

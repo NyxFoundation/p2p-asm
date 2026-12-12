@@ -16,8 +16,8 @@ import Libp2pAsm.Spec.Kernel.Connections
 import Libp2pAsm.Asm.Kernel.Integration
 import Libp2pAsm.Spec.Kernel.Integration
 
-namespace Libp2pAsm.Tests.Kernel
-open Rv64
+namespace Kernel
+open CodecAsm.Rv64
 
 def program (kind : String) : Except String SAsm.Stmt :=
   if kind == "copy" then Asm.Kernel.copyRegistered else
@@ -160,4 +160,4 @@ def main (args : List String) : IO Unit := do
   match args with
   | [kind,dir] => run kind dir
   | _ => throw (IO.userError "usage: kernel-probe kind directory")
-end Libp2pAsm.Tests.Kernel
+end Kernel

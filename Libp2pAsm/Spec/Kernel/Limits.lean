@@ -1,4 +1,4 @@
-import Libp2pAsm.Spec.Limits
+import QuicAsm.Spec.Limits
 import Libp2pAsm.Spec.Kernel.Words
 
 namespace Libp2pAsm.Spec.Kernel

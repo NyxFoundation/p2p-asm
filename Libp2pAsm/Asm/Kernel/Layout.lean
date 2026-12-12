@@ -1,7 +1,7 @@
 import Libp2pAsm.Asm.Kernel.Limits
 
 namespace Libp2pAsm.Asm.Kernel
-open Rv64
+open CodecAsm.Rv64
 
 private def reqCount : Amount := .add (.field 30) (.add (.field 32) (.field 33))
 private def totalCount : Amount := .add reqCount (.field 31)

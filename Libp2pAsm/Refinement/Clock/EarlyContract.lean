@@ -1,9 +1,9 @@
 import Libp2pAsm.Refinement.Clock.StateSpec
-import Libp2pAsm.Refinement.AsmCodec.Relocation
+import CodecAsm.Refinement.AsmCodec.Relocation
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64 Rv64.Logic AsmCodec
+open CodecAsm.Rv64 Rv64.Logic AsmCodec
 
 theorem trace_returns {whole : Program} {entry : Word} {start n : Nat} {s t : State}
     (hi : Invocation program whole entry (s.getReg .x1) start s.memory) (hpc : s.pc = entry)

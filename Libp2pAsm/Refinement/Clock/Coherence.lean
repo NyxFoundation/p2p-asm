@@ -2,7 +2,7 @@ import Libp2pAsm.Refinement.Clock.Raw
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64
+open CodecAsm.Rv64
 
 theorem backwards_iff_negative (old : RawState) (sample : RawSample)
     (ho : old.nanos < 1000000000) (hn : sample.nanos < 1000000000) :

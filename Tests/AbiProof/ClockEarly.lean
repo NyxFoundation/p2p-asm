@@ -1,9 +1,9 @@
 import Libp2pAsm.Refinement.Clock.EarlyContract
-import Libp2pAsm.Codegen.Input
+import CodecAsm.Codegen.Input
 
-namespace Libp2pAsm.Tests.AbiProof.Clock
+namespace AbiProof.Clock
 
-open Rv64 Rv64.Logic Refinement.AsmCodec Refinement.Clock
+open CodecAsm.Rv64 Rv64.Logic Refinement.AsmCodec Refinement.Clock
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
@@ -64,4 +64,4 @@ theorem stopped_ignores_nanos_and_sample : ReadOnlyReturn (relocated program 524
   exact (stopped_embedded _ _ 0 _ stopped sample (invocation stopped 10 1) rfl
     stopped_owned (by decide) (by decide) (by decide) (by decide)).1
 
-end Libp2pAsm.Tests.AbiProof.Clock
+end AbiProof.Clock

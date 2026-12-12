@@ -3,7 +3,7 @@ import Libp2pAsm.Refinement.Clock.DriftArithmetic
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64 Rv64.Logic AsmCodec
+open CodecAsm.Rv64 Rv64.Logic AsmCodec
 
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

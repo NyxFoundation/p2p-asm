@@ -1,12 +1,12 @@
 import Libp2pAsm.Asm.Clock
 import Libp2pAsm.Spec.Clock
-import Libp2pAsm.Rv64.Logic.RelocationTrace
-import Libp2pAsm.Rv64.Logic.WordMemory
-import Libp2pAsm.Rv64.Logic.WriteFrame
+import CodecAsm.Rv64.Logic.RelocationTrace
+import CodecAsm.Rv64.Logic.WordMemory
+import CodecAsm.Rv64.Logic.WriteFrame
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64 Rv64.Logic
+open CodecAsm.Rv64 Rv64.Logic
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000

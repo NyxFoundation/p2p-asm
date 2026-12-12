@@ -5,7 +5,7 @@ import Libp2pAsm.Refinement.Clock.StateSpec
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64 Rv64.Logic
+open CodecAsm.Rv64 Rv64.Logic
 
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 16384

@@ -1,11 +1,11 @@
 import Lean
 import Libp2pAsm.Asm.Kernel.Common
 import Libp2pAsm.Spec.Kernel.Words
-import Libp2pAsm.Rv64.Execution
-import Libp2pAsm.Codegen.Assembly
+import CodecAsm.Rv64.Execution
+import CodecAsm.Codegen.Assembly
 
-namespace Libp2pAsm.Tests.Kernel
-open Rv64
+namespace Kernel
+open CodecAsm.Rv64
 
 structure Fixture where
   label : String
@@ -74,4 +74,4 @@ def checkedLoop (p : Program) (f : Fixture) : Nat → State → Nat → Except S
 
 def check (label : String) (ok : Bool) : IO Unit :=
   unless ok do throw (IO.userError label)
-end Libp2pAsm.Tests.Kernel
+end Kernel

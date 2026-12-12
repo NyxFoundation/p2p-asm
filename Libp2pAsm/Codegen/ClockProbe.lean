@@ -1,6 +1,6 @@
 import Libp2pAsm.Asm.Clock
-import Libp2pAsm.Codegen.Input
-import Libp2pAsm.Rv64.Execution
+import CodecAsm.Codegen.Input
+import CodecAsm.Rv64.Execution
 
 namespace Libp2pAsm.Codegen
 

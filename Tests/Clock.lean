@@ -1,6 +1,6 @@
 import Libp2pAsm.Spec.Clock
 
-namespace Libp2pAsm.Tests.Clock
+namespace Clock
 
 open Spec.Clock
 
@@ -38,4 +38,4 @@ def run : IO Unit := do
   check "should reject noncanonical nanoseconds" ((update trusted { next with nanos := 1000000000 } 250000000 1000000).1 == .wallUnavailable)
   IO.println "PASS: should suspend and recover wall-clock trust without wrapping elapsed time"
 
-end Libp2pAsm.Tests.Clock
+end Clock

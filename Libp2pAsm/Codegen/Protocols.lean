@@ -1,13 +1,13 @@
-import Libp2pAsm.Asm.Identity.X509.Certificate
-import Libp2pAsm.Asm.Tls.Codec
-import Libp2pAsm.Asm.Tls.Encode
-import Libp2pAsm.Asm.Tls.Schedule
-import Libp2pAsm.Asm.Quic.Wire
-import Libp2pAsm.Asm.Stream.Receive
-import Libp2pAsm.Asm.Stream.Send
-import Libp2pAsm.Asm.Stream.Id
-import Libp2pAsm.Asm.Multistream.Negotiation
-import Libp2pAsm.Asm.Ping.Protocol
+import CryptoAsm.Asm.Identity.X509.Certificate
+import QuicAsm.Asm.Tls.Codec
+import QuicAsm.Asm.Tls.Encode
+import QuicAsm.Asm.Tls.Schedule
+import QuicAsm.Asm.Quic.Wire
+import QuicAsm.Asm.Stream.Receive
+import QuicAsm.Asm.Stream.Send
+import QuicAsm.Asm.Stream.Id
+import QuicAsm.Asm.Multistream.Negotiation
+import QuicAsm.Asm.Ping.Protocol
 
 namespace Libp2pAsm.Codegen
 

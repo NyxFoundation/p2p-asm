@@ -1,8 +1,8 @@
-import Libp2pAsm.Spec.Identity.X509.Certificate
+import CryptoAsm.Spec.Identity.X509.Certificate
 import Libp2pAsm.Codegen.Protocols
-import Libp2pAsm.Rv64.Encoding
+import CodecAsm.Rv64.Encoding
 
-namespace Libp2pAsm.Tests.CertificateUnit
+namespace CertificateUnit
 open Spec.Identity.X509
 
 private def tlv (tag : Nat) (body : List UInt8) : List UInt8 :=
@@ -49,4 +49,4 @@ def run : IO Unit := do
   check "should reject unknown protocol routine names"
     ((Codegen.protocolRoutine "not-a-routine").isNone)
 
-end Libp2pAsm.Tests.CertificateUnit
+end CertificateUnit

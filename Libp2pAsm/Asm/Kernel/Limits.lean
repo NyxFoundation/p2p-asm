@@ -1,7 +1,7 @@
 import Libp2pAsm.Asm.Kernel.Common
 
 namespace Libp2pAsm.Asm.Kernel
-open Rv64
+open CodecAsm.Rv64
 
 /-- Compile-time expression tree; lowered exclusively to loads and RV64IM arithmetic. -/
 inductive Amount where

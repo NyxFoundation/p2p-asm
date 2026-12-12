@@ -1,7 +1,7 @@
 import Libp2pAsm.Asm.Kernel.Common
 
 namespace Libp2pAsm.Asm.Kernel
-open Rv64
+open CodecAsm.Rv64
 
 /-- Header 256; 128-byte slots; private payloads follow slots for non-timers only.
 Header fields: total, reserved, nextID, completionCap, four kind caps, four used,

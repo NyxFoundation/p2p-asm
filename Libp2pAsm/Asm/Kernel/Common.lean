@@ -1,7 +1,7 @@
-import Libp2pAsm.Asm.Basic
+import CodecAsm.Asm.Basic
 
 namespace Libp2pAsm.Asm.Kernel
-open Rv64
+open CodecAsm.Rv64
 abbrev imm (n : Nat) : BitVec 12 := BitVec.ofNat 12 n
 abbrev ins := SAsm.Stmt.block
 abbrev seq := sequence

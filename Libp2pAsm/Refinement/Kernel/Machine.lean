@@ -1,12 +1,12 @@
 import Libp2pAsm.Asm.Kernel.Generation
-import Libp2pAsm.Rv64.Execution
-import Libp2pAsm.Refinement.Registers
+import CodecAsm.Rv64.Execution
+import CodecAsm.Refinement.Registers
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 2000000
 
 namespace Libp2pAsm.Refinement.Kernel
-open Rv64
+open CodecAsm.Rv64
 
 private def increment (n : Word) : Word := if n < (-1 : Word) then 1 else 0
 

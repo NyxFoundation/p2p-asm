@@ -1,9 +1,9 @@
 import Libp2pAsm.Refinement.Clock.Memory
-import Libp2pAsm.Rv64.Logic.WordFrame
+import CodecAsm.Rv64.Logic.WordFrame
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64 Rv64.Logic
+open CodecAsm.Rv64 Rv64.Logic
 
 def anchor (sample : RawSample) (mode : Word) : RawState :=
   ⟨mode, sample.afterNs, sample.seconds, sample.nanos⟩

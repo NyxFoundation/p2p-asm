@@ -3,7 +3,7 @@ import Libp2pAsm.Refinement.Clock.SpecGuards
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64
+open CodecAsm.Rv64
 
 theorem invalid_raw (old : RawState) (h : ¬validRaw old) :
     ¬old.mode ≤ 4 ∨ ((old.mode = 1 ∨ old.mode = 4) ∧ ¬old.nanos < 1000000000) := by

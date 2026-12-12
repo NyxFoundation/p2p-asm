@@ -2,7 +2,7 @@ import Libp2pAsm.Refinement.Clock.Memory
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64
+open CodecAsm.Rv64
 
 set_option maxRecDepth 65536
 

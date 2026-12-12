@@ -1,9 +1,9 @@
 import Libp2pAsm.Refinement.Clock.Prefix
-import Libp2pAsm.Rv64.Logic.WordHeap
+import CodecAsm.Rv64.Logic.WordHeap
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64 Rv64.Logic
+open CodecAsm.Rv64 Rv64.Logic
 
 structure RawSample where
   status : Word

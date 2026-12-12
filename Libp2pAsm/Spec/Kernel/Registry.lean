@@ -1,5 +1,5 @@
 import Libp2pAsm.Spec.Kernel.Words
-import Libp2pAsm.Spec.Abi.Buffer
+import CodecAsm.Spec.Abi.Buffer
 
 namespace Libp2pAsm.Spec.Kernel
 

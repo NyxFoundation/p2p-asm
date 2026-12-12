@@ -1,9 +1,9 @@
 import Libp2pAsm.Asm.Kernel.Registry
 import Libp2pAsm.Asm.Kernel.Requests
-import Libp2pAsm.Asm.Crypto.Link
+import CryptoAsm.Asm.Crypto.Link
 
 namespace Libp2pAsm.Asm.Kernel
-open Rv64 Crypto.Link
+open CodecAsm.Rv64 Crypto.Link
 
 private def asm (s : SAsm.Stmt) : Part := .asm s
 private def parts (xs : List Part) : Part := .seq xs

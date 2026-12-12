@@ -1,7 +1,7 @@
 import Libp2pAsm.Asm.Kernel.Common
 
 namespace Libp2pAsm.Asm.Kernel
-open Rv64
+open CodecAsm.Rv64
 
 /-- a0=generation -> a0=nonwrapping next, a1=permanent retirement bit.
 This exact block is shared with registry release; it never emits a wrapped generation. -/

@@ -2,7 +2,7 @@ import Libp2pAsm.Refinement.Clock.Early
 
 namespace Libp2pAsm.Refinement.Clock
 
-open Rv64
+open CodecAsm.Rv64
 
 theorem raw_state_valid (old : RawState) :
     old.toSpec.valid = decide (old.mode ≤ 4 ∧

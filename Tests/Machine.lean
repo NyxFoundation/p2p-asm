@@ -1,9 +1,9 @@
-import Libp2pAsm.Rv64.Execution
-import Libp2pAsm.Rv64.SAsm
+import CodecAsm.Rv64.Execution
+import CodecAsm.Rv64.SAsm
 
-namespace Libp2pAsm.Tests.Machine
+namespace Machine
 
-open Rv64
+open CodecAsm.Rv64
 
 private def check (name : String) (ok : Bool) : IO Unit := do
   unless ok do throw (IO.userError s!"FAIL: {name}")
@@ -72,4 +72,4 @@ def run : IO Unit := do
   loweringChecks
   IO.println "PASS: should enforce memory, fetch, control-flow and lowering boundaries"
 
-end Libp2pAsm.Tests.Machine
+end Machine

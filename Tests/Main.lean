@@ -1,5 +1,5 @@
-import Libp2pAsm.Rv64.Execution
-import Libp2pAsm.Rv64.Encoding
+import CodecAsm.Rv64.Execution
+import CodecAsm.Rv64.Encoding
 import Tests.Codec
 import Tests.Der
 import Tests.Identity
@@ -15,7 +15,7 @@ import Tests.Clock
 import Tests.ClockAsm
 import Tests.Connection
 
-open Libp2pAsm.Rv64
+open CodecAsm.Rv64
 
 private def check (name : String) (ok : Bool) : IO Unit := do
   unless ok do throw (IO.userError s!"FAIL: {name}")
@@ -71,17 +71,17 @@ def main : IO Unit := do
   testExecution
   testMemory
   testEncoding
-  Libp2pAsm.Tests.Machine.run
-  Libp2pAsm.Tests.Limits.run
-  Libp2pAsm.Tests.Clock.run
-  Libp2pAsm.Tests.ClockAsm.run
-  Libp2pAsm.Tests.Codec.run
-  Libp2pAsm.Tests.Der.run
-  Libp2pAsm.Tests.Identity.run
-  Libp2pAsm.Tests.CertificateTime.run
-  Libp2pAsm.Tests.CertificateAlgorithms.run
-  Libp2pAsm.Tests.CertificateUnit.run
-  Libp2pAsm.Tests.AsmCodec.run
-  Libp2pAsm.Tests.Buffer.run
-  Libp2pAsm.Tests.Crypto.run
-  Libp2pAsm.Tests.Connection.run
+  Machine.run
+  Limits.run
+  Clock.run
+  ClockAsm.run
+  Codec.run
+  Der.run
+  Identity.run
+  CertificateTime.run
+  CertificateAlgorithms.run
+  CertificateUnit.run
+  AsmCodec.run
+  Buffer.run
+  Crypto.run
+  Connection.run
