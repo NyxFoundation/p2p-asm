@@ -32,6 +32,14 @@ rev = "58b530af382b0739e72531ff0a153f284b792873"
 name = "Libp2pAsm"
 
 [[lean_lib]]
+# Stage C feature flag: waggle/WOOF skeleton is built only when targeted
+# (`lake build Waggle`) and is excluded from defaultTargets.
+name = "Waggle"
+srcDir = "."
+roots = ["Libp2pAsm.Waggle.Types", "Libp2pAsm.Woof.Types"]
+globs = ["Libp2pAsm.Waggle.*", "Libp2pAsm.Woof.*"]
+
+[[lean_lib]]
 name = "Tests"
 
 [[lean_exe]]
