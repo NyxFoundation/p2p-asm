@@ -3,6 +3,8 @@ import Libp2pAsm.Spec.Kernel.Words
 
 namespace Libp2pAsm.Spec.Kernel
 
+open _root_.QuicAsm.Spec
+
 abbrev Limits := QuicAsm.Spec.Limits
 open Libp2pAsm.Spec.Kernel
 

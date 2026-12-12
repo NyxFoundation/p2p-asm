@@ -29,7 +29,7 @@ def resolveRegistered : Except String SAsm.Stmt :=
       .ite (.eq .x22 .x0)
         (asm (seq [ins [.LD .x5 .x26 0,.LD .x6 .x26 8,.OR .x5 .x5 .x6],reject (.eq .x5 .x0) 15]))
         (asm (seq [ins [.LD .x5 .x26 16],li .x6 1,reject (.ne .x5 .x6) 15])),
-      asm (success .x24 .x25)])]) [asm CodecAsm.Asm.Buffer.resolveBuffer]
+      asm (success .x24 .x25)])]) [asm CodecAsm.Asm.resolveBuffer]
 
 /-- Set up an internal leaf's span from validated init directory entries.
 The whole arena remains owned by the root caller; subtable footprints are narrower. -/
@@ -87,7 +87,7 @@ def copyRegistered : Except String SAsm.Stmt :=
       mov .x26 .x24,mov .x27 .x20,mov .x28 .x25,
       .loop (.ne .x28 .x0) (ins [.LBU .x5 .x26 0,.SB .x27 .x5 0,
         .ADDI .x26 .x26 1,.ADDI .x27 .x27 1,.ADDI .x28 .x28 (-1)]),success .x25 .x0])])])
-    [asm CodecAsm.Asm.Buffer.resolveBuffer]
+    [asm CodecAsm.Asm.resolveBuffer]
 
 /-- Core scheduler entry. Finish the bounded input-borrow drain before returning
 host memory or starting another quantum. Completion and timer visits remain available
