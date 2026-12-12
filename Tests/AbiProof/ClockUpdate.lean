@@ -1,5 +1,5 @@
 import Libp2pAsm.Refinement.Clock.Contract
-import Libp2pAsm.Codegen.Input
+import CodecAsm.Codegen.Input
 
 namespace Libp2pAsm.Tests.AbiProof.ClockUpdate
 

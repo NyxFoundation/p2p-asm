@@ -1,13 +1,15 @@
 import CodecAsm.Rv64.Execution
 import CodecAsm.Rv64.SAsm
-import CodecAsm.Asm.Crypto.Quic.Common
 import CodecAsm.Asm.Crypto.Util
 import CodecAsm.Asm.Basic
+import CodecAsm.Asm.Buffer
 import Libp2pAsm.Asm.Kernel.Registry
 import Libp2pAsm.Asm.Kernel.Requests
 import CodecAsm.Asm.Crypto.Link
 
 namespace Libp2pAsm.Asm.Kernel
+
+open CodecAsm.Asm
 
 open _root_.CodecAsm.Asm _root_.CodecAsm.Asm.Crypto.Util
 open CodecAsm.Rv64 Crypto.Link
