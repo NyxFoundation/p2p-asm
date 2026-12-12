@@ -2,7 +2,7 @@ import Libp2pAsm.Spec.Clock
 
 namespace Clock
 
-open Spec.Clock
+open QuicAsm.Spec.Clock
 
 private def check (name : String) (ok : Bool) : IO Unit := do
   unless ok do throw (IO.userError s!"FAIL: {name}")

@@ -26,7 +26,7 @@ macro "clock_early_finish " n:term : tactic => `(tactic| (
 
 namespace Libp2pAsm.Refinement.Clock
 
-open CodecAsm.Rv64 Rv64.Logic AsmCodec
+open CodecAsm.Rv64 Rv64.Logic CodecAsm.Refinement.AsmCodec
 
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 16384

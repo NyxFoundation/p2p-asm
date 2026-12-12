@@ -3,7 +3,7 @@ import CodecAsm.Codegen.Input
 
 namespace AbiProof.ClockUpdate
 
-open CodecAsm.Rv64 Rv64.Logic Refinement.AsmCodec Refinement.Clock
+open CodecAsm.Rv64 Rv64.Logic Refinement.CodecAsm.Refinement.AsmCodec Refinement.Clock
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000

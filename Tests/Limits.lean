@@ -1,14 +1,14 @@
 import QuicAsm.Spec.Limits
 
-namespace Limits
+namespace QuicAsm.Spec.Limits
 
-open Spec
+open QuicAsm.Spec
 
 private def check (name : String) (ok : Bool) : IO Unit := do
   unless ok do throw (IO.userError s!"FAIL: {name}")
 
 def run : IO Unit := do
-  let defaults : Limits := {}
+  let defaults : QuicAsm.Spec.Limits := {}
   check "should accept finite internally consistent default limits" defaults.validate.isOk
   check "should fit declared reservations inside the arena"
     (defaults.reservedBytes == 22560768 && defaults.reservedBytes ≤ defaults.arenaBytes)
@@ -33,4 +33,4 @@ def run : IO Unit := do
     check "should reject omitted, overflowing or inconsistent resource limits" (!limits.validate.isOk)
   IO.println "PASS: should validate finite limits, completion reservations and arena accounting"
 
-end Limits
+end QuicAsm.Spec.Limits

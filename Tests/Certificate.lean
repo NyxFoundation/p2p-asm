@@ -3,7 +3,7 @@ import Libp2pAsm.Codegen.Protocols
 import CodecAsm.Rv64.Encoding
 
 namespace CertificateUnit
-open Spec.Identity.X509
+open QuicAsm.Spec.Identity.X509
 
 private def tlv (tag : Nat) (body : List UInt8) : List UInt8 :=
   let length := Spec.Codec.Der.significantBytes body.length
