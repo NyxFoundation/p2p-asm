@@ -1,4 +1,5 @@
 import CodecAsm.Spec.Codec.QuicVarint
+import QuicAsm.Spec.Limits
 import Std
 
 namespace Libp2pAsm.Spec.Kernel
