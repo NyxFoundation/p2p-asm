@@ -37,8 +37,8 @@ run_cmd do
 #print axioms CodecAsm.Rv64.State.getReg_setReg_other
 #print axioms CodecAsm.Refinement.addWords_sequence_correct
 #print axioms CodecAsm.Refinement.addWords_run_correct
-#print axioms CodecAsm.Tests.AbiProof.buffer_bounds
-#print axioms CodecAsm.Tests.AbiProof.resolveBuffer_sound
+#print axioms CodecAsm.Refinement.buffer_bounds
+#print axioms CodecAsm.Refinement.resolveBuffer_sound
 #print axioms CryptoAsm.Spec.Crypto.SHA256.hash
 #print axioms CryptoAsm.Spec.Crypto.SHA512.hash
 #print axioms CryptoAsm.Spec.Crypto.HMAC.sha256
