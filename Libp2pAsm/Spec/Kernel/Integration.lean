@@ -6,7 +6,6 @@ namespace Libp2pAsm.Spec.Kernel
 
 open _root_.QuicAsm.Spec
 
-abbrev Limits := QuicAsm.Spec.Limits
 open Libp2pAsm.Spec.Kernel
 
 def replaceWords (a : List Nat) (offset : Nat) (xs : List Nat) : List Nat :=

@@ -5,7 +5,6 @@ namespace Libp2pAsm.Spec.Kernel
 
 open _root_.QuicAsm.Spec
 
-abbrev Limits := QuicAsm.Spec.Limits
 open Libp2pAsm.Spec.Kernel
 
 def align (n a : Nat) : Nat := ((n+a-1)/a)*a
