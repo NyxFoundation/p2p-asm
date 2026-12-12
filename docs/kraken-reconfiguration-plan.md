@@ -18,11 +18,12 @@ tags:
 
 | 方針項目 | 内容 |
 | --- | --- |
-| 土台 | [Kraken][kraken]（AeneasVerif、Lean 製アセンブリ検証フレームワーク）に寄せる。ISA 意味論・semantics テスト基盤・証明自動化は Kraken 直利用、p2p-asm 固有部分は薄く |
-| 分割 | 肥大化を避けるためリポジトリ分割（`crypto-asm`・`quic-asm` など）。本書 §6 が境界・依存・順序の提案 |
-| スコープ | 計画 + baseline spike（§10 K-1）。**pq-devnet-5 層と定理証明は本スコープ外**（後フェーズで着手、実装しない） |
+| 土台 | [Kraken][kraken]（AeneasVerif、Lean 製アセンブリ検証フレームワーク）に寄せる。ISA 意味論・semantics テスト基盤・証明自動化は Kraken 直利用、p2p-asm 固有部分は薄く。**ただし二本立て**: Kraken は x64/aarch64（risc-v 計画中）。RV64IM パスは当面 LeanAsm に保持し、Kraken は (i) 検証フレームワーク・semantics の土台と (ii) x86-64 パスの第一適用先とする。full 移行判定は risc-v 対応が着いた時点で再評価 |
+| 分割 | 肥大化を避けるためのリポジトリ分割。境界は **PM-Verity 裁定**（2026-12-12）で確定済み: 新規3リポ `codec-asm`・`crypto-asm`・`quic-asm`、namespace `CodecAsm`/`CryptoAsm`/`QuicAsm`。本書 §6 は確定案の実装マップを実際の依存で検証した結果（3 件の blocker を含む） |
+| 開発順序（最終確定） | **① リポジトリ分割 + Kraken 基盤初期構築（新規 repo は最初から Kraken: crypto-asm → codec-asm → quic-asm の順に下流から抽出。p2p-asm 内での中間再構成はしない）→ ② p2p-asm スリム化 + 残部の Kraken/x86-64 接続（LeanAsm RV64 併存）→ ③ Verity 統合**（§6.2・§6.4・§10）。各段階でビルド緑を維持 |
+| スコープ | 計画 + spike。**pq-devnet-5 層と定理証明は本スコープ外**（後フェーズで着手、実装しない） |
 | 資産保全 | 暗号資産（仕様・ASM routine・既存証明）は捨てない。削除対象は LeanAsm 側の重複層に限る（§5・§8） |
-| 成果物 | 本書の commit + spike。PR は開かない（オーナー承認運用） |
+| 成果物 | 本書の commit + spike。PR は開かない（オーナー承認運用）。**Kraken での実装は確定的優位とオーナー認定済み（継続確定）。リポ・レイアウトは bitminetech/lantern 家族の構成を参考にする（コード・検証スタックは取り込まない。§6.5）** |
 
 旧前提（現行構成を温存し waggle/WOOF を先行させる計画）は破棄済み。棚卸しは
 土台比較の材料として残す（§2・§5）。
@@ -76,30 +77,43 @@ leanVM（pq-devnet-5 の集約証明の生成・検証主体）が Kraken を採
 
 ### 3.2 ツールチェーン整合（実測）
 
-Kraken は `leanprover/lean4:nightly-2026-09-21` をピンする。本計画は stable リリース
-v4.33.0 / v4.34.0 で `lake build Kraken` を試みた（82 target）。結果はいずれも失敗:
-`Kraken/SyntaxAffixed.lean:97` で `mkMarkdownDocComment` が未知、`Kraken/Layout.lean`
-の構文解析エラーと `grind` 証明の失敗が再発。つまり **現行 p2p-asm のツールチェーン
-v4.33.0 では Kraken はビルド不可** で、取り込みには Kraken のピン（nightly-2026-09-21）
-への移行が必要である。spike（§10 K-1）で既存ツリー全ビルドを当該 nightly でやり直す。
+Kraken HEAD（`7f5cad11`）は `leanprover/lean4:nightly-2026-09-21` をピンし、stable
+リリース v4.33.0 / v4.34.0 では `lake build Kraken` が失敗する（`SyntaxAffixed:97`
+で `mkMarkdownDocComment` が未知、`Layout` の構文エラーと `grind` 失敗。実測済み）。
+しかし家族内の **goldilocks-asm が既に Kraken を運用している**:
+[goldilocks-asm][goldilocks-asm] は Lean **v4.35.0（stable）** + Kraken
+**`58b530af382b0739e72531ff0a153f284b792873`** を Git 依存として固定し
+（Kraken 側コードは無変更）、`Kraken.Tactics`・`Kraken.X64.{PrintATT,Semantics,Sep}`
+だけを「v4.35.0 でビルドできるモジュール」に限定して import している。
 
-### 3.3 取り込み方針: lake 依存（推奨）
+### 3.3 取り込み方針: goldilocks-asm 型の lake 依存（確定）
 
-| 選択肢 | 評価 |
+依存パターンは **goldilocks-asm と同一** とする（独自の glue を新発明しない）。
+
+| 要素 | goldilocks-asm 型のパターン |
 | --- | --- |
-| **lake git 依存（推奨）** | `[[require]] Kraken, rev = 7f5cad11…`。CI は Kraken の rev ピンで固定。Kraken は自前パッケージ依存ゼロなので衝突がない。alpha 後はピンを定期的に追従 |
-| vendor 実装 | pre-alpha の API 乱れに追随できないため推奨しない。Kraken 側修正が必要になった場合の fallback（本家への backport 依頼と併用）として温存 |
+| ツールチェーン | `leanprover/lean4:v4.35.0`（stable。nightly は使わない） |
+| Kraken ピン | `58b530af382b0739e72531ff0a153f284b792873`。Lake が Git 依存として取得、内容無変更 |
+| import 面 | 必要モジュールに限定（`Kraken.Tactics`・`Kraken.X64.Semantics`・`Kraken.X64.Sep`・`Kraken.X64.PrintATT`）。根元 `import Kraken` での全面引き込みをしない |
+| 証明の付き方 | Kraken の `ProcSpec`・`SysV`・`Layout` 型をそのまま使う。Kraken 自己の意味論は信頼境界（goldilocks-asm と同一立場） |
+| glue | リポ固有の薄い取り回し（region 契約など）は各リポ内に書く。**共有ラッパ層は作らない** |
 
-ライセンス: Kraken MIT（`LICENSE`、Copyright 2026 AeneasVerif）。p2p-asm 家族の
-現行ライセンス運用（元リポジトリのファイル単位管理、provenance 台帳）と矛盾しない。
-LeanAsm（NyxFoundation 自前）は p2p-asm の凍結スタック用ピンとして残す（§5.3）。
+Kraken の一次ラップ層の帰属についての推奨: **goldilocks-asm を依存に取り込まない**（その
+Kraken 利用は verified-consensus/Goldilocks 固有であり、重複防止のための一次ラップ層は
+作らない）。代わりに全 family リポが同一ピンの Kraken を直接 import し、ABI・呼出・
+領域契約の「標準」は verity 内の `docs/asm-standard/ARCHITECTURE.md`（参照・ピン）に一元する。将来、同一のABI glue が3リポで複製された時点で、薄い wrapper を最下位リポ
+（codec-asm, §6.3 B2(α)）に抽出する。ライセンス: Kraken MIT（Copyright 2026
+AeneasVerif）、goldilocks-asm MIT（Copyright 2026 Nyx Foundation）。README での出典
+記載は goldilocks-asm と同様にピンコミットで行い、provenance 台帳と矛盾しない。
 
 ## 4. 土台移行マップ（何を移植し、何を捨てるか）
 
 原則: **ISA 意味論・テスト基盤・証明自動化は Kraken に寄せ、p2p-asm 固有の
 プロトコル意味論（`Spec`）、資源政策（kernel/Limits）、差分テスト資産は維持、
 Kraken が賄う領域の新規実装を p2p-asm 側で作らない。** 既存 RV64 証明スタックは
-凍結（維持・非発展）で資産保全し、削除は行わない。
+凍結（維持・非発展）で資産保全し、削除は行わない。対象 ISA は二本立て（§1）:
+RV64IM の検証は当面 LeanAsm/RV64 現行のまま、Kraken は検証基盤と x86-64 パスの
+第一適用先であり、risc-v 対応着陸時に full 移行を再評価する。
 
 | p2p-asm 現行 | Kraken 相当 | 処置 |
 | --- | --- | --- |
@@ -144,86 +158,200 @@ Kraken が賄う領域の新規実装を p2p-asm 側で作らない。** 既存 
 | (b) Kraken 意味論へ再マップ（推奨） | 暗号 routine も Kraken の .S/x64 意味論へ寄せ、**証明は後フェーズ**でも QEMU/x86-64 実行差分（既存 snapshot 資産）で動作維持 | 単一 ISA 層。PR #5 が既に全 routine × x86-64 変換 + 10,686 snapshot 差分で動作を示している。leanVM/con-agua と同じ経路 | 既存の RV64 対応定理は直接使いにくい（Phase 3 で Kraken 上に再確立）。Spine として凍結維持が必要（§5.3） |
 | (c) 外部検証経路（BoringSSL 等） | 検証実績のある外部暗号実装へ境界を設けて委譲 | 短期的な検証労力ゼロ | 暗号資産を捨てる点で方針違反。外部 FFI/C コードへの依存で ASM 核の自己完結性を失い、pq-devnet-5 の検証対象から外れる |
 
-### 5.3 推奨: (b)「Kraken 意味論へ再マップ + 凍結スタック残置」
+### 5.3 裁定: (a) 凍結・既存証明随伴を抽出直後の既定とし、(b) 再マップを抽出後の段階的課題に
 
-1. **実行面は Kraken へ**: 暗号 leaf の実装目標を「Kraken 検証済み x64 .S」に置く。
-   最初の対象は PR #5 が既に x86-64 変換と差分緑を持つ routine（varint・protobuf・
-   SHA word・HKDF・AES/GCM・DER）で、同じ snapshot 資産を Kraken 経路の差分テストに
-   再利用する。
-2. **既存証明スタックは凍結維持（削除しない）**: `Refinement/{AsmBuffer,AsmCodec,
-   AsmProtobuf,AsmDer,Crypto/*}` と `Rv64/` は現レビジョンで固定し、pq-devnet-5 と
-   Kraken 化の影響対象外とする。資産保全（全入力対応 4 codec・protobuf・DER header・
-   時計判定・S-box 256 byte ほか）の観点から、新規に「寄せ直し」の対象としない。
-   Kraken 側で leaf 契約が再確立された単位から段階的に退かせるかどうかは Phase 3 の
-   判断点 A2 とする。
-3. **削除は LeanAsm 重複層の新規コード側に限定**: 新規プロトコル実装（waggle 前段含む）
-   では SAsm AST・isaProfile・RV64 emit を作らない（§8）。既存証明が参照する LeanAsm
-   層は凍結資産として残るため、「LeanAsm 側の重複層」の退役は新規コード側のみで実行する。
+確定裁定（2026-12-12、委任裁定）に沿う処置は次のとおり。(c) 外部経路の評価は継続する。
 
-## 6. リポジトリ分割案
+1. **資産は crypto-asm へ移籍（捨てない不変）**: `Spec/Crypto`・`Asm/Crypto`・証明書構造・
+   DER/ASN.1・既存 `Refinement` 証明・Python/QEMU 差分資産は全て crypto-asm に移動する。
+2. **移行直後の既定は (a)**: 凍結・LeanAsm RV64 のまま、既存証明を随伴させる。
+   抽出単位の受け入れ条件（lake build + proof test 群緑）は (a) のままで成立する。
+3. **(b) Kraken ISA 再マップは抽出後の段階的課題**: PR #5 が示すように同一 routine 集合の
+   x86-64 変換と差分緑が既に存在し、Kraken 経路の差分テストに snapshot 資産を再利用できる。
+   Kraken 検証済み .S leaf への置換は K-3 以降の単位で行う。full 移行時期は risc-v 対応と
+   連動する二本立て判定（§1）に従う。
+4. **削除は LeanAsm 重複層の新規コード側に限定**: 新規プロトコル実装では SAsm AST・
+   isaProfile・RV64 emit を作らず、Kraken 検証 x86-64（当面）と LeanAsm RV64 凍結パスの
+   二本立てを守る。既存証明スタックの削除は行わない。
 
-### 6.1 現存家族との重なりと帰属
+## 6. リポジトリ分割（確定案の実装マップと検証結果）
 
-NyxFoundation の現存リポジトリとの整理。
+### 6.1 確定境界（PM-Verity 裁定、2026-12-12）
 
-| リポジトリ | 内容 | 本計画での帰属 |
+新規リポジトリは NyxFoundation に public で3つ。kebab-case は既存家族
+（`ssz-asm`・`goldilocks-asm`）と統一する。Lean package namespace はリポ名に対する
+CamelCase（`CodecAsm`/`CryptoAsm`/`QuicAsm`）とし、p2p-asm の `Libp2pAsm` は README の
+互換性注記どおり維持する。
+
+| 対象リポジトリ | 内容（移動する現行モジュール） | namespace |
 | --- | --- | --- |
-| [LeanAsm][leanasm-repo] | RV64 検証基盤（上位の共通語彙） | p2p-asm/quic-asm/crypto-asm の凍結ピンとして維持。今後の新規実装では使わない |
-| [leanSSZ][leanssz] | leanSpec 向け SSZ 型付き Merkle 化の Lean 検証ライブラリ | pq-devnet-5 層（WOOF 型・チャンク root）は **この帰属**。p2p-asm に SSZ を複製しない |
-| [ssz-asm][ssz-asm] | RV64IM 向け SSZ macro-assembly（実験的） | SSZ の ASM 落とし込みの帰属候補。現行 LeanAsm ベースのため、Kraken 化後の再評価対象。p2p-asm は依存のみ |
-| [goldilocks-asm][goldilocks-asm] | Goldilocks 体 macro-assembly | 帰属なし（関係なし） |
-| [libp2p-fv][libp2p-fv] | gossipsub over QUIC の FV 研究スコープ・性質台帳 | 研究文脈のまま。p2p-asm 内に gossipsub コードはないため削除対象なし |
-| [cl-asm][cl-asm] | RISC-V consensus-layer STF 試験設計 | 帰属なし（参照のみ） |
+| **codec-asm**（新規） | M1 層（QUIC varint・unsigned varint・buffer resolver・protobuf uint64）+ SAsm encode helpers（`Refinement/AsmCodec` 系）。既存の全入力証明は随伴 | `CodecAsm` |
+| **crypto-asm**（新規） | M2a（SHA-256/512・HMAC・HKDF 一般）、M2b 汎用部（AES-128・GHASH・GCM）、M2c 全部（X25519・Ed25519・P-256・secp256k1・RSA 検証・DER/ASN.1・証明書構造・時刻）。**TLS label 展開は quic-asm 側** | `CryptoAsm` |
+| **quic-asm**（新規） | M2b 的 QUIC 鍵（Initial/更新鍵・nonce・PN・packet protection・Retry）、M3 全部、接続状態機械、loopback tests、証明書チェーン認証 | `QuicAsm` |
+| **p2p-asm**（本体・スリム化して残置） | ASM 核（M0 残部）、multistream/Ping（M4）、libp2p 認証（canonical PeerID/PublicKey protobuf）、M5 fixtures 接続 | `Libp2pAsm` |
 
-### 6.2 分割境界と内容マップ
+現存家族との帰属に変更はない: SSZ は leanSSZ（型付き Merkle 化）/ ssz-asm（RV64 ASM
+落とし込みの将来候補）に帰属し、p2p-asm に複製しない。gossipsub FV の調査資産は
+[libp2p-fv][libp2p-fv] のままで、p2p-asm 側に gossipsub コードは存在しない。
+[LeanAsm][leanasm-repo] は凍結スタックのピン先として全リポから参照される。
 
-| 対象リポジトリ（kebab-case・家族命名準拠） | 内容（移動する現行モジュール） | package namespace |
-| --- | --- | --- |
-| **crypto-asm**（新規） | `Spec/Crypto/{SHA256,SHA512,HMAC,HKDF,Crypto/AES,GCM,Curve25519,Weierstrass,RSA,Quic/*}`、`Asm/{Crypto,Codec/Der,Codec/ProtobufVarint}`、`Spec/Identity`（X509/証明書・PeerID）、`Refinement/{AsmCodec,AsmProtobuf,AsmDer,Crypto}`、`Refinement/Identity`、対応 Tests 群 | `CryptoAsm` |
-| **quic-asm**（新規） | `Spec/Tls`、`Spec/Quic/{Wire,Recovery,Crypto}`、`Asm/{Tls,Quic,Stream}`、`Spec/Stream`、`Spec/Connection/*`、`Refinement/{Tls,Quic,Stream}`、`Tests/{Tls,Quic*,Streams,Connection,Recovery}`、`Spec/Multistream`（QUIC 上の stream 交渉） | `QuicAsm` |
-| **p2p-asm**（本体・残置） | `Spec/Clock`、`Spec/{Limits,Kernel,Abi}`、`Asm/{Clock,Arithmetic,Buffer,Codec varint,Kernel}`、`Refinement/{Clock,Kernel,Registers,AsmBuffer}`、`Spec/Multiselect`…のうち共通部分、`Codegen`（共通）、event/ABI 前段、**waggle/WOOF 層（後フェーズ）**、Ping | `Libp2pAsm`（README の互換性注記どおり当面維持） |
-
-分割で迷うものの帰属: varint/protobuf/DER は crypto-asm へ（暗号 leaf の入出力整形で
-結合が最も深いため）、buffer resolver と clock は p2p-asm 本体（複数リポで共用の
-基盤契約のため）に残す。証明書認証の接続（`Identity/Certificate/Authenticate`）は
-quic-asm（TLS 認証接続）に置くが、X509/PeerID の語彙自体は crypto-asm から
-quic-asm が参照する。
-
-### 6.3 依存グラフ
+### 6.2 依存方向（裁定）
 
 ```text
-        LeanAsm（凍結・RV64 基盤＝現行証明スタックの土台だけに残す）
-          ▲                     ▲
-          │                     │
-   crypto-asm ──────────────► quic-asm
-   (CryptoAsm)              (QuicAsm)
-          ▲                     ▲
-          │                     │
-          └──────► p2p-asm ◄────┘
-              (Libp2pAsm: 核・varint・前段・multistream/Ping・[後フェーズ] waggle/WOOF)
+        {LeanAsm, Kraken}
+          ▲              ▲
+          │              │
+   crypto-asm      codec-asm
+   (CryptoAsm)     (CodecAsm)
+          ▲              ▲
+          └──► quic-asm ◄┘
+             (QuicAsm)
+                 ▲
+                 │
+             p2p-asm (Libp2pAsm)
 ```
 
-- 依存は **p2p-asm → quic-asm → crypto-asm の片方向のみ**（循環禁止）。
-- Kraken 採用は各リポジトリで独立: **新規に書くコードは最初から Kraken ベース**
-  （.S + Kraken 検証）とし、凍結資産に Kraken を混入させない。
-- Kraken 依存のツールチェーン（nightly-2026-09-21）は、Kraken を導入するリポジトリだけが
-  引き受ける。分割により nightly への全面移行を p2p-asm 本体 1 ファミリに局所化する。
+一方向・循環禁止: `p2p-asm → quic-asm → {crypto-asm, codec-asm} → {LeanAsm, Kraken}`。
+開発順序（最終確定）:
 
-### 6.4 実行順序（推奨 1 つ）
+1. **① リポジトリ分割 + Kraken 基盤初期構築** — 下流から crypto-asm → codec-asm →
+   quic-asm。各 repo は goldilocks-asm 型の Kraken 依存と lantern 型レイアウト
+   （§6.5）で立ち上げ、移行した module + proof tests が緑のうちに次へ進む。
+   **p2p-asm 内での中間再構成はしない**（二重移行の回避）。
+2. **② p2p-asm スリム化 + 残部の Kraken 併存接続** — 残った部分（ASM 核・M0 残部・
+   M4 使い側・M5 fixtures）について Kraken/x86-64 接続と LeanAsm/RV64 併存構成を
+   仕上げる。
+3. **③ Verity への統合** — `docs/asm-standard/ARCHITECTURE.md` を verity に設置し、
+   asm family を Verity プログラム（クライアント構成・ドキュメント・CI）へ接続する
+   整備。具体的な接続形は②完了時にオーナーと確定する。
 
-**「先に分割、その後 Kraken 化」を 1 つの順序として進める。**
+GitHub リポジトリの作成（空 repo・public・org 内）と remoting は PM-Verity が実行し、
+worker はコード抽出・ビルド検証・PR までを担う（勝手に `gh repo create` はしない）。
 
-1. **crypto-asm の切り出し**（依存が最も少ない下流から）。凍結資産ごと移動し、
-   lakes・CI・テスト緑を分割状態で確認。最初の Kraken 化（.S leaf 1 本）もここで。
-2. **quic-asm の切り出し**（crypto-asm 完了後。TLS/QUIC が crypto-asm を require）。
-3. **p2p-asm 本体の再編**（残置物の依存先を 1, 2 に付け替え、LeanAsm 重複層を新規
-   コード側から退役）。
-4. Kraken 化は各リポ内で **crypto-asm → quic-asm → p2p-asm** の順に継続する。
+### 6.3 実装マップの依存検証（blocker 一覧）
 
-理由: 分割だけ先に進めれば、どの単位でも `lake build` と既存 proof test 群が緑のまま
-検査でき、Kraken の nightly ツールチェーン移行が各リポごとの小さな変更になる
-（大掛かりな一括 bump を避けられる）。逆順（先に Kraken 化してから分割）は
-既存証明スタック凍結と工具移行が同時に走り、検証しづらい。
+実際の import グラフを確定案に照合した結果、**次の3件が真正の blocker** である
+（2026-12-12、base `5f7fd10` の `Libp2pAsm` 全 import 走査に基づく）。
+
+**B1: quic-asm ↔ p2p-asm の循環（multistream/Ping/Limits）**
+
+- 証拠: `Libp2pAsm/Spec/Connection/Conn.lean:3-6` が `Spec.Multistream.{Negotiation,`
+  `Lifecycle}` と `Spec.Ping.{Protocol,Lifecycle}` を import。`Spec/Connection/Basic.lean`
+  は `Spec.Limits` を import（`recoveryConfig`）。`Refinement/Stream/Framing.lean` は
+  `Spec.Multistream.Negotiation` を import。逆方向の p2p-asm 残置側
+  （`Codegen/Protocols.lean` とテスト probe）は `Asm.Tls/*`・`Asm.Quic.Wire`・
+  `Asm.Stream/*`（quic-asm 帰属）を import する。
+- 結果: quic-asm（接続核）→ p2p-asm（multistream/Ping）→ quic-asm（stream/接続）の
+  循環が成立し、一方向制約を破る。
+- 選択肢: (i) `Spec/Asm/Refinement` の multistream・Ping モジュール族と `Spec.Limits` を
+  quic-asm 側に収める（p2p-asm には M4 の「使い側」のみ残す）。(ii) 接続核から
+  multistream/ping の結合を剥がし、p2p-asm 上層で再結成する（`Conn.lean` の再構成 =
+  裁定が避けた中間再構成に近い）。
+- 推奨: (i)。loopback tests（ping 往復込み）も quic-asm に自然に随伴する。
+
+**B2: 凍結スタック・共通 ASM 基盤が横断層になる**
+
+- 証拠: 新規3リポ全てが凍結基盤を import する。`Rv64/Execution`・`Rv64/Logic/*`
+  （例: `Refinement/AsmDer/Encode*` が `Rv64.Logic.Parser*` ×6、`Refinement/AsmBuffer/`
+  `Programs` が `Rv64.Logic.WordMemory/RelocationTrace/Complete` ×3、
+  `Refinement/Quic/{Wire.Machine,Recovery.Instructions}` が `Rv64.Execution` +
+  `Refinement.Registers` ×4、`Refinement/Identity` が `Rv64.Logic.Parser*`）、
+  `Refinement.AsmCodec.EncodeArithmetic` / `Refinement.AsmProtobuf.ReadBounds`
+ （DER・AsmBuffer 証明が参照）、`Asm.Basic`（Asm.Buffer・Asm.Crypto が参照）、
+  `Spec.Abi.Buffer`。さらに汎用 helper が Crypto/Quic 名前空間に混在する:
+  `Asm/Crypto/Util.lean`（SAsm frame/imm helpers。`Asm.Codec.ProtobufVarint`・
+  `Asm.Crypto.TlsKdf`・`Rv64.Logic.Parser*` からも import）、`Asm/Crypto/Link.lean`、
+  `Asm/Crypto/Quic/Common.lean`（span descriptor。`Asm/Identity/X509/Common` からも
+  import）。
+- 結果: 共通基盤に帰属先がないと、新規リポ → p2p-asm の辺が発生して循環になるほか、
+  C→Z（`Asm.Codec.ProtobufVarint → Asm.Crypto.Util`）と Z→Q（`Asm.Identity.X509.Common`
+  `→ Asm.Crypto.Quic.Common`）の辺は共通層の帰属がないことに由来する。
+- 選択肢: (α) 凍結 RV64 基盤（`Rv64/*`・`Refinement/{Registers, AsmCodec encode
+  helpers, AsmProtobuf}`・`Asm/Basic`・`Spec/Abi`）と汎用 helper（`Util`・`Link`・span
+  descriptor）を codec-asm に同居させ、**codec-asm を最下位ノードとする**。(β)
+  共通基盤を LeanAsm 上流へ寄与する（1 回の上流 PR・LeanAsm 側のスコープ承認要）。
+- 推奨: (α)。移動が 1 リポで完結し、抽出順序の調整（基盤込みの codec-asm を先に）も
+  「下流から」原則と整合する。
+
+**B3: 証明書構造と canonical PublicKey/PeerID の結合**
+
+- 証拠: `Spec/Identity/Certificate/Types.lean`・`Asm/Identity/Certificate/Common.lean` が
+  `Spec/Asm Identity.PublicKey` を import。`Refinement/Identity/{PeerProgram,Progress}`
+  も同様。
+- 結果: 裁定（証明書構造 → crypto-asm / canonical PublicKey・PeerID protobuf →
+  p2p-asm）のままだと crypto-asm → p2p-asm の辺が生じる。証明書の鍵文法
+  （subjectPublicKeyInfo）が libp2p canonical PublicKey の解析に依存するため。
+- 選択肢: (i) `Identity/{PublicKey, Peer*}` モジュール群を crypto-asm に収める
+  （PeerID を key codec の一部とする。チェーン認証の「使い側」は裁定どおり
+  quic-asm（接続認証）と p2p-asm（M5 fixture 接続）に残す）。(ii) 証明書側の鍵文法を
+  汎用解析に再切断する（コード改変が必要）。
+- 推奨: (i)。
+
+軽微な調整（blocker ではない。帰属の明示で解消）:
+- `Refinement/Crypto/Composition.lean → Spec.Crypto.TlsKdf` は quic-asm 帰属（M2→M3 の組成）。
+- `Refinement/Crypto/Quic/*`（QUIC 鍵の対応証明）は quic-asm 帰属（裁定の M2b QUIC 鍵と一括）。
+- `Asm/Identity/X509/Common → Asm.Crypto.Quic.Common` は B2(α) で span descriptor 基盤へ帰属替え。
+- `Tests/Streams` は multistream/Ping（M4）のテストとして p2p-asm 残置、QUIC stream 前段の
+  試験は quic-asm 側に分けて置く。
+
+B1=(i)・B2=(α)・B3=(i) の解消が承認されれば、裁定の分割は循環ゼロで実装できる
+（全辺が「新規3リポ間」と「下層リポ → {LeanAsm, Kraken}」に収束することを import 走査で
+確認済み）。
+
+### 6.5 リポジトリ内レイアウト（lantern 家族構成を参考・コードは取り込まない）
+
+bitminetech/lantern 家族のリポジトリ構成をレイアウトの参考にする。**コード・検証
+スタックは取り込まない**。asm-libp2p の conn / gossip / mux / score といったファイル
+分割粒度は、後フェーズの waggle 関連モジュールの粒度参考にするのみ（waggle 層の
+分割設計時に再考、本計画では読み込まない）。
+
+各新規リポ（codec-asm / crypto-asm / quic-asm）とスリム化した p2p-asm は同型構成:
+
+```text
+<repo>/
+  asm/          ISA 別サブディレクトリ
+    rv64/       LeanAsm 系の凍結パス（現行 Refinement/asm 資産の随伴先）
+    x86-64/     Kraken 第一適用先（Kraken 検証 .S・PR #5 系の差分資産）
+  lean/         Spec（純 Lean 参照意味論）と証明資産（現行 Tests/ の proof 資産の帰属先）
+  platform/     ホスト ABI・ランナー、実行基盤の薄いアダプタ
+  tests/        テスト実行体・差分 snapshot・ベクトル
+  bench/        命令数・資源測定
+  docs/         リポ固有設計・契約（家族標準 ARCHITECTURE.md は verity を参照）
+```
+
+`asm/rv64` は LeanAsm 凍結パスの資産（現行レイアウトで言う Rv64/・Refinement の
+証明随伴物）を受け、Lean package namespace はリポごとの裁定（`CodecAsm`/`CryptoAsm`/
+`QuicAsm`/`Libp2pAsm`）を維持するためディレクトリ名と独立にする。Kraken は x86-64
+先行適用（`asm/x86-64`）であり、risc-v 対応着陸までは rv64 フォルダへの full 再編はしない
+（§1 の二本立て）。
+
+**家族標準は既存リポ `NyxFoundation/verity` の中に置く**（新規リポは3つのみ）:
+`docs/asm-standard/ARCHITECTURE.md`（verity 側。frontmatter 必須。正確なパスは docs/
+配下のこの位置とする）。bitminetech/asm-standard が private であるため、同内容を
+verity 内のこの文書で家族標準とし、各 family リポ（codec-asm / crypto-asm / quic-asm /
+p2p-asm）の README は `NyxFoundation/verity@<sha>/docs/asm-standard/ARCHITECTURE.md`
+をコミットでピンして参照する。README ピンの更新は worker の抽出 PR 内で行う。目次案:
+
+1. 目的と適用範囲（各リポがピンする単一標準・家族マップ）
+2. ABI（呼出規約・一ポインタ C ABI・System V frame・Kraken SysV/Win64/AAPCS64 との対応）
+3. registers 配列入口（32-word レジスタコンテキスト、a0 の意味、エントリ署名と呼出規則）
+4. メモリ契約（領域/resolveBuffer・所有権・世代・権限 flags・design.md §5.3 の集約）
+5. Limits（唯一の設定元・整合検査・§5.4 の集約）
+6. ISA 対応範囲（rv64 = LeanAsm 33 命令 profile の凍結 / x86-64 = Kraken 経路・PR #5 変換の
+   未証明性 / risc-v 対応着陸時の再評価点）
+7. 検証の単位（leaf 契約・全入力対応・差分 snapshot・Kraken 検証 .S・proof test 群の組合せ）
+8. 変更手順（標準変更時の各リポ追随・レビュー運用）
+
+### 6.4 実行順序（裁定と blocker 解消の位置づけ）
+
+1. **base 帰属の確定**（B2(α) の承認）。blocker 解消の承認が抽出作業の先行条件である。
+2. **crypto-asm の切り出し**。GitHub リポ作成は PM-Verity。凍結資産ごと移動し
+   lake build + proof test 群緑。
+3. **codec-asm の切り出し**（基盤込みの場合は基盤を含む）。
+4. **quic-asm の切り出し**（crypto-asm・codec-asm を require。B1(α) 承認済み前提）。
+5. **p2p-asm スリム化**（残置の依存付け替え。ASM 核・M4 使い側・M5 fixtures・
+   後フェーズの waggle/WOOF 定義のみ残す）。
+6. Kraken ベースの立ち上げは各新リポの抽出時に行い、p2p-asm 内での中間再構成はしない。
 
 ## 7. pq-devnet-5 対応層の骨格（本スコープ外・後フェーズの計画）
 
@@ -251,19 +379,20 @@ gossipsub `beacon_aggregate_and_proof` は p2p-asm 内にコードが無い。�
 
 | 区分 | 対象 | 処置 |
 | --- | --- | --- |
-| 退役（新規コード側のみ） | LeanAsm 重複層: `Rv64/SAsm`・`isaProfile` gating・RV64/x64 emit を新規プロトコル実装に使わない | Kraken の `.S`/埋め込み構文へ一本化。既存証明スタック・凍結資産への削除は行わない |
-| 維持（凍結） | `Refinement/*`・`Rv64/`・既存 `Asm/*` routine とその差分テスト | 変更しない。Phase 3 の判断点 A2 まで退かせない |
+| 退役（新規コード側のみ） | LeanAsm 重複層の新規使用: 新規プロトコル実装では `Rv64/SAsm`・`isaProfile` gating・RV64/ x64 emit を作らない | Kraken 検証 x86-64 と LeanAsm RV64 凍結パスの二本立てを守り、既存証明スタック・凍結資産の削除は行わない |
+| 維持（凍結・移動のみ） | `Refinement/*`・`Rv64/*`・既存 `Asm/*` routine と差分テスト、ASM 基盤 helpers | crypto-asm への資産移籍は「捨てない」不変。移動で改変しない（B2(α) 承認後は基盤も codec-asm へ） |
 | 追加 | Kraken lake 依存（`[[require]]` + smoke exe; 本 spike） | rev ピン `7f5cad11` |
-| 追加（後フェーズ） | `crypto-asm` / `quic-asm` リポジトリ、waggle/WOOF 定義モジュール | §6・§7 のとおり |
-| 改訂 | design.md §10 の M5 後候補（req/resp 併記で gossipsub 表記を waggle/WOOF に寄せ）・§11 参照ピン台帳 | Phase 2 の docs 単位で |
-| 削除なし | Ping・multistream・stream・clock・kernel（waggle の土台） | 継続 |
+| 追加（抽出単位） | `codec-asm`・`crypto-asm`・`quic-asm` リポジトリ（GitHub 作成は PM-Verity、抽出と PR は worker） | §6.1・§6.2 の裁定 |
+| 追加（後フェーズ） | waggle/WOOF 定義モジュール（p2p-asm 残置側） | §7 |
+| 改訂 | design.md §10 の M5 後候補（req/resp 併記で gossipsub 表記を waggle/WOOF に寄せ）・§11 参照ピン台帳 | docs 単位で |
+| 削除なし | Ping・multistream・stream・clock・kernel・PeerID 語彙（B3(i) 承認なら Peer* と PublicKey は crypto-asm 移籍） | 継続 |
 
 ## 9. リスク
 
 | リスク | 明細 | 緩和 |
 | --- | --- | --- |
-| Kraken が pre-alpha | API 変動・rev ピン必須。stable ツールチェーン不可（§3.2 実測: v4.33/v4.34 で `SyntaxAffixed`・`Layout` が失敗） | rev `7f5cad11` ピン + smoke exe で毎ビルド接続性を確認。alpha 後にピン更新手順を定める |
-| nightly-2026-09-21 全面移行 | 既存 660 ジョブが当該 nightly で通るかは spike 待ち（§10 K-1）。Std/Lean API の差で壊れる可能性 | spike 失敗時は blocker として報告し、本家の rev 更新（stable 対応版）または Kraken 側修正 pending とする。リポツールチェーンは Kraken 導入リポの範囲に局所化（§6.3） |
+| Kraken が pre-alpha | API 変動・rev ピン必須。Kraken HEAD（7f5cad11）は stable ツールチェーン不可（§3.2 実測）だが、家族ピン 58b530af は v4.35.0 stable で運用実績がある（goldilocks-asm・本 spike） | 家族ピン（58b530af）を Kraken 依存の一次標準とし、smoke exe で毎ビルド接続性を確認。alpha 後にピン更新手順を定める |
+| nightly 全面移行の回避 | Kraken HEAD 追随だと nightly が必要になるが、家族ピンにより stable v4.35.0 のままで済む（§10.1 実測: v4.33→v4.35 差分は互換修正ゼロで通過） | family は Kraken 58b530af に統一。Kraken HEAD 追随は alpha 後の定期手順とする |
 | x86-64 変換が未証明 | PR #5 は差分緑だが定理なし・scalar・レジスタコンテキスト ABI（memory sandbox でない）。**OPEN のまま** | Kraken 化で .S 検証経路に置き換える前提。それまで PR #5 変換器は凍結保守 |
 | PR #5 未マージ + レビュー予算 | master と PR #5 で LeanAsm ピンが不整合（`f8be877` vs `c55ebfef`）。台帳記載の設計レビュー 3 回消費後の差分はパネル未レビュー | マージ時にピンを統一。本計画の単位ごとに lake build + 既存 proof test 群を通し、変更単位を小さく保つ |
 | QEMU 依存 | 差分テストは qemu-riscv64/qemu-x86_64 要件。環境により未導入（PR #5 の検証記録にも註記） | Kraken の runner/SDE 経路へ並行移行できる構成にする |
@@ -273,36 +402,58 @@ gossipsub `beacon_aggregate_and_proof` は p2p-asm 内にコードが無い。�
 
 | 単位 | 内容 | 受け入れ条件 | 状態 |
 | --- | --- | --- | --- |
-| K-1 baseline spike | Kraken を lake 依存（rev `7f5cad11`）に接続し、ツールチェーンを Kraken ピン（nightly-2026-09-21）に合わせ、smoke exe（`import Kraken`）で両レジトリの接続を確認 | 全 `lake build`（既存 660 ジョブ + Kraken）緑、`lake exe libp2p-asm-tests` 緑、axiom 監査緑 | 本ブランチで実施（結果は item 240 報告） |
-| K-2 互換調整 | nightly 差分の Std/Lean API 修正が必要になった場合の最小対応 | 変更ファイル最小化・既存証明スタック非改変・上記受け入れ条件維持 | spike で不要と判明したら省く |
-| K-3 Kraken で leaf 1 本 | 例: unsigned varint decode の x64 .S を Kraken で検証 + 既存差分テストと突合 | Kraken 検証成功、該当 routine の snapshot 差分緑 | 未着手 |
-| K-4 crypto-asm split | §6.2 の crypto-asm 切り出し | 移動後の `lake build` + 対応 proof test 群緑（分割元・先両方） | 未着手 |
-| K-5 quic-asm split | quic-asm 切り出し（crypto-asm 依存） | 同上 | 未着手 |
-| K-6 p2p-asm 再編 | 残置依存の付け替え・重複層退役 | 全体ビルド + proof test 群緑 | 未着手 |
-| K-7（後フェーズ） | waggle/WOOF Lean 定義（§7） | 定義 + ビルド緑（証明はしない） | 本スコープ外 |
-| K-8（後フェーズ） | Kraken 上での証明再構築（vcgen/grind） | 別フェーズの計画を先に承認 | 本スコープ外 |
+| K-1 baseline spike（本ブランチ実施済み） | goldilocks-asm 型 Kraken 依存（v4.35.0 + `58b530af`）+ smoke exe | 全 `lake build`（660 ジョブ）緑、`lake exe libp2p-asm-tests` 緑（93 PASS）、axiom 監査緑、smoke 緑 | **完了**（§10.1） |
+| K-2 Kraken で leaf 1 本 | 例: unsigned varint decode の x64 .S を Kraken で検証 + 既存差分テストと突合 | Kraken 検証成功、該当 routine の snapshot 差分緑 | 未着手 |
+| ①-1 crypto-asm 抽出 | crypto-asm 立ち上げ（goldilocks 型 Kraken 依存 + lantern 型レイアウト）+ 資産移動 | 移動後の `lake build` + 対応 proof test 群緑（分割元・先両方） | 未着手（blocker 3件の承認が先行条件） |
+| ①-2 codec-asm 抽出 | codec-asm 立ち上げ（B2 承認なら凍結基盤込み） | 同上 | 未着手 |
+| ①-3 quic-asm 抽出 | quic-asm 立ち上げ（crypto-asm・codec-asm を require。B1 承認前提） | 同上 | 未着手 |
+| ② p2p-asm スリム化 | 残置（ASM 核・M0 残部・M4 使い側・M5 fixtures）の依存付け替え + Kraken/x86-64 接続と LeanAsm/RV64 併存の整備 | 全体ビルド + proof test 群緑、新規3リポへの一方向依存確認 | 未着手 |
+| ③ Verity 統合 | `docs/asm-standard/ARCHITECTURE.md` 設置 + asm family を Verity プログラムに接続 | 接続形は②完了時にオーナーと確定 | 未着手 |
+| （後フェーズ） | waggle/WOOF Lean 定義（§7） | 定義 + ビルド緑（証明はしない） | 本スコープ外 |
+| （後フェーズ） | Kraken 上での証明再構築 / (b) ISA 再マップ | 別フェーズの計画を先に承認 | 本スコープ外 |
 
 各単位の共通義務: 実装の前に受入れ条件を満たす範囲だけを変えること、
 `sorry` や未証明 axiom の新設をしないこと、削除の対象を §8 のとおりに限定すること。
+
+### 10.1 K-1 spike の結果（2026-12-12 実測、`feat/kraken-foundation`）
+
+- **goldilocks-asm 型パターン（最終状態）**: `lean-toolchain = leanprover/lean4:v4.35.0`
+  + Kraken Git 依存 `58b530af382b0739e72531ff0a153f284b792873` + smoke exe
+  （`Tests/KrakenSmoke.lean`、goldilocks と同一の 4 モジュール import 面）。
+  `lake build` 660 ジョブ全成功、`lake exe libp2p-asm-tests` 93 PASS（FAIL なし）、
+  `lake exe libp2p-asm-kraken-smoke` 緑。axiom 監査（`Tests.Axioms`）は defaultTargets
+  に含まれ、公理依存は propext/Quot.sound のまま。
+- **予備検証（参考）**: Kraken HEAD `7f5cad11` + nightly-2026-09-21 でも全ビルド
+  （1,107 ジョブ = 本リポ 660 + Kraken 83 + smoke ほか）成功、同一テスト群 93 PASS。
+  stable では Kraken HEAD は不可（§3.2 実測）であり、家族ピン（goldilocks 型
+  v4.35.0 + 58b530af）を採用する。
+- **ツールチェーン互換の注記**: 現リポは Lean v4.33.0 から v4.35.0 への差分の影響を受けず
+  （追加の互換修正なし）。goldilocks-asm が lakefile で課す `autoImplicit = false` を
+  本リポに同時適用はしない（`Spec/Crypto/Basic.lean` 等の auto-bound implicit 依存で
+  失敗するため。新規リポでは採用する家族標準として asm-standard に記載する）。
 
 ## 11. オーナー判断点
 
 | id | 判断点 | 推奨 |
 | --- | --- | --- |
-| A1 | Kraken rev ピンの運用（現 `7f5cad11`。alpha リリース前の追随頻度） | 必要時のみ手動更新（K-1 はこの rev で固定） |
-| A2 | 凍結スタック（LeanAsm 寄りの RV64 証明）の最終退役時期 | K-8（Kraken 上の証明再構築）の進捗を見てから判定。本計画では保守停止・削除なし |
-| A3 | リポジトリ分割の namespace（§6.2 の `CryptoAsm`/`QuicAsm`、`Libp2pAsm` 維持） | このままで問題ないかの確認 |
-| A4 | 対象 ISA を x64 に確定（Kraken risc-v 提供時の再評価） | x64 現行で確定。risc-v は Kraken 追随後の検討 |
-| A5 | 分割と Kraken 化の順序（§6.4 の「先に分割、その後 Kraken 化」） | この順序の承認 |
-| A6 | spike 失敗時の fallback（nightly 既存ツリーが壊れた場合）| blocker 報告後、Kraken 改 rev・vendor backport・本家 stable 対応待ちの 3 択 |
+| A1 | **blocker 3件の解消**（§6.3: B1=(i) multistream/Ping/Limits を quic-asm へ、B2=(α) 凍結基盤込みで codec-asm を最下位に、B3=(i) PublicKey/Peer* を crypto-asm へ） | 推奨通りの一括承認。これが抽出作業の先行条件 |
+| A2 | Kraken rev ピンの運用（現 `7f5cad11`。alpha 前の追随頻度） | 必要時のみ手動更新（K-1 はこの rev で固定） |
+| A3 | 凍結スタックの最終退役時期 | K-9 進捗を見てから判定。本計画では保守停止・削除なし |
+| A4 | namespace 確認（`CodecAsm`/`CryptoAsm`/`QuicAsm`、`Libp2pAsm` 維持） | 確定案のままで問題ないかの確認 |
+| A5 | GitHub リポジトリ作成と remoting の実行タイミング（codec-asm / crypto-asm / quic-asm の3件のみ。①の段階） | いずれも PM-Verity が作成（worker は `gh repo create` を実行しない）。家族標準は新規リポではなく `NyxFoundation/verity@<sha>/docs/asm-standard/ARCHITECTURE.md` に置き、各 README をコミットでピン（README 更新は worker） |
+| A6 | spike 失敗時の fallback（nightly 既存ツリーが壊れた場合） | blocker 報告後、Kraken 改 rev・vendor backport・本家 stable 対応待ちの 3 択（K-1 結果で確認済み: 成功なら不要） |
 | 後フェーズ | protocol ID 表記（原典 `/waggle/1.0` vs 運用側記述 `/waggle/1.0.0`）、署名/委員会判定の抽象化境界、SSZ 帰属（leanSSZ vs ssz-asm） | §7 に留め書き。pq-devnet-5 層着手時の最初の判断 |
 
 ## 12. 参照・ピン台帳
 
 | 参照 | リビジョン | 対象 | 状態 |
 | --- | --- | --- | --- |
-| [Kraken][kraken] | `7f5cad11d41b42308c103ff80b2f1d8855846be0`（2026-12-12 取得） | x64/aarch64 アセンブリ意味論・検証自動化 | spike でピン |
+| [Kraken][kraken] | **`58b530af382b0739e72531ff0a153f284b792873`**（goldilocks-asm 家族ピン、v4.35.0 対応面） | x64 semantics・Tactics・Sep・PrintATT の限定 import | ✓ spike でピン |
+| Kraken HEAD 参考ピン | `7f5cad11d41b42308c103ff80b2f1d8855846be0`（nightly-2026-09-21 必須。実測で全ビルド成功） | 将来の追随候補。alpha 後に再評価 | 参考 |
+| bitminetech/lantern 家族 | — | リポ・レイアウトと分割粒度の参考（コード・検証スタックは取り込まない） | 参考のみ（§6.5） |
+| NyxFoundation/verity `docs/asm-standard/ARCHITECTURE.md` | verity 側の family revision でピン | 家族標準（目次案 §6.5）。各 README から `verity@<sha>` でコミットピン | 配置場所確定（§6.5 目次案） |
 | LeanAsm | `f8be877a3018dd4338589a00f41d76d1b36a1876`（master）/ `c55ebefef6...`（PR #5 側ピン） | 凍結 RV64 証明スタック | 不変。マージ時に統一 |
+| [goldilocks-asm][goldilocks-asm] | 依存に取り込まない（ Kraken 依存パターンと Kraken ピンの家族標準の先行例として従う） | x86-64 in-Lean 実装 + Kraken 検証 + ハード実行のパターン | 参照のみ |
 | leanEthereum/leanVM#881 | — | leanVM の Kraken 採用実績 | 参照のみ |
 | [con-agua][con-agua] | — | L 中間言語経路の実績 | 参照のみ |
 | [waggle spec #732][waggle] | TBD（item 240 添付 r1） | 後フェーズの waggle 層 | 未ピン |
@@ -322,4 +473,5 @@ gossipsub `beacon_aggregate_and_proof` は p2p-asm 内にコードが無い。�
 [waggle]: https://github.com/libp2p/specs/pull/732
 [eip8529]: https://github.com/ethereum/EIPs/pull/12792
 [pq-devnet-5]: https://notes.ethereum.org/@ethpandaops/pq-devnet-5
+[goldilocks-asm]: https://github.com/NyxFoundation/goldilocks-asm
 [item-240]: item:240

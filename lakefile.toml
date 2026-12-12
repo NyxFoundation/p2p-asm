@@ -1,11 +1,17 @@
 name = "libp2p-asm"
 version = "0.1.0"
+
 defaultTargets = ["Libp2pAsm", "libp2p-asm-tests", "libp2p-asm-codegen", "libp2p-asm-isa-probe", "Tests.Axioms"]
 
 [[require]]
 name = "LeanAsm"
 git = "https://github.com/NyxFoundation/LeanAsm"
 rev = "f8be877a3018dd4338589a00f41d76d1b36a1876"
+
+[[require]]
+name = "Kraken"
+git = "https://github.com/AeneasVerif/kraken"
+rev = "58b530af382b0739e72531ff0a153f284b792873"
 
 [[lean_lib]]
 name = "Libp2pAsm"
@@ -24,6 +30,10 @@ root = "Main"
 [[lean_exe]]
 name = "libp2p-asm-isa-probe"
 root = "Tests.Isa.Probe"
+
+[[lean_exe]]
+name = "libp2p-asm-kraken-smoke"
+root = "Tests.KrakenSmoke"
 
 [[lean_exe]]
 name = "libp2p-asm-aead-probe"
