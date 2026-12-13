@@ -54,3 +54,8 @@ root = "Main"
 name = "libp2p-asm-kraken-smoke"
 root = "Tests.KrakenSmoke"
 
+
+[[lean_exe]]
+name = "waggle-tests"
+srcDir = "."
+root = "Libp2pAsm.Waggle.Tests"

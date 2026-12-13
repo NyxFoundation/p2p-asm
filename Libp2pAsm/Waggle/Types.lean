@@ -16,12 +16,14 @@ def protocolId : List UInt8 := "/waggle/1.0.0".toUTF8.data.toList
 /-- `TopicSubscription` protobuf wire shape (field 1, length-delimited bytes). -/
 structure TopicSubscription where
   topicID : TopicID
+  deriving BEq, DecidableEq
 
 /-- `ObjectPieces` protobuf wire shape (fields 2..4, length-delimited). -/
 structure ObjectPieces where
   objectID : ObjectID
   piecesMetadata : Option PieceMetadata := none
   pieces : Option Pieces := none
+  deriving BEq, DecidableEq
 
 /-- Subscription state of one connected peer on the fork-digest topic set. -/
 structure PeerSubscription where
