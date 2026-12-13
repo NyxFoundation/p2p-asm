@@ -6,6 +6,7 @@ import CryptoAsm.Tests.Identity
 import CryptoAsm.Tests.CertificateTime
 import CryptoAsm.Tests.CertificateAlgorithms
 import Tests.Certificate
+import Tests.Wire
 import CodecAsm.Tests.AsmCodec
 import CodecAsm.Tests.Buffer
 import CryptoAsm.Tests.Crypto
@@ -81,6 +82,7 @@ def main : IO Unit := do
   CryptoAsm.Tests.CertificateTime.run
   CryptoAsm.Tests.CertificateAlgorithms.run
   CertificateUnit.run
+  WireUnit.run
   CodecAsm.Tests.AsmCodec.run
   CodecAsm.Tests.Buffer.run
   CryptoAsm.Tests.Crypto.run

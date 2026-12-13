@@ -32,8 +32,9 @@ rev = "58b530af382b0739e72531ff0a153f284b792873"
 name = "Libp2pAsm"
 
 [[lean_lib]]
-# Stage C feature flag: waggle/WOOF skeleton is built only when targeted
-# (`lake build Waggle`) and is excluded from defaultTargets.
+# waggle/WOOF message layer (Phase 2): wire codecs build via the test targets
+# (Tests.Main imports them) and via `lake build Waggle`. Theorem proofs are
+# deferred to Phase 4, after the draft spec pins are confirmed.
 name = "Waggle"
 srcDir = "."
 roots = ["Libp2pAsm.Waggle.Types", "Libp2pAsm.Woof.Types"]
@@ -53,4 +54,9 @@ root = "Main"
 [[lean_exe]]
 name = "libp2p-asm-kraken-smoke"
 root = "Tests.KrakenSmoke"
+
+[[lean_exe]]
+# stdin/stdout driver used by tests/Wire harnesses: not part of defaultTargets
+name = "libp2p-asm-wire"
+root = "Tests.Wire.Driver"
 

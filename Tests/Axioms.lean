@@ -14,6 +14,8 @@ import CryptoAsm.Tests.RSA.ProofAudit
 import QuicAsm.Tests.Tls.ProofAudit
 import QuicAsm.Tests.CertificateAuth.ProofAudit
 import Tests.Kernel.ProofAudit
+import Libp2pAsm.Waggle.Codec
+import Libp2pAsm.Woof.Codec
 
 run_cmd do
   let env ← Lean.getEnv

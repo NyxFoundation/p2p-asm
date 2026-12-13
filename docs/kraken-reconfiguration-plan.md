@@ -1,6 +1,6 @@
 ---
 title: Kraken 移行とリポジトリ分割の再構成計画
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 tags:
   - planning
   - kraken
@@ -359,7 +359,13 @@ p2p-asm）の README は `NyxFoundation/verity@<sha>/docs/asm-standard/ARCHITECT
 
 ### 7.1 waggle v1 / WOOF v1（定義のみ・証明は別フェーズ）
 
-- waggle（トピック購読 = 専用 stream `/waggle/1.0.0` 表記の確認を待つ（§12 A6）、
+**実施記録（2026-12-13）**: 本項のうち Lean 定義とワイヤ形式（符号化・復号）は Phase 2 として
+実装済み（`Libp2pAsm/{Waggle,Woof}/{Types,Constants,Codec}.lean`。実装台帳の
+「waggle v1 / WOOF v1 wire層」および `Tests/Wire/` を参照）。定理証明は本計画どおり
+仕様ピン（#732 / EIPs PR #12792）確定後の Phase 4 に留保したまま、wire 層の差分テストで緑を維持している。
+状態機械・Push/Announce/Request/Serve（Phase 3）と証明（Phase 4）は未着手。
+
+- waggle（トピック購読 = 専用 stream `/waggle/1.0` 表記の確認を待つ（§12 A6）、
   `TopicSubscription`/`ObjectPieces` ワイヤ、fork digest 単位の subscribe 切替）と
   WOOF（`SignedAggregateHeader`/`AggregateID`/`AggregatePiece`/`ProofChunkMetadata`、
   64 チャンク分割・包含証明 depth 6・tracking window・Push/Announce/Request/Serve）を
@@ -409,7 +415,7 @@ gossipsub `beacon_aggregate_and_proof` は p2p-asm 内にコードが無い。�
 | ①-3 quic-asm 抽出 | quic-asm 立ち上げ（crypto-asm・codec-asm を require。B1 承認前提） | 同上 | 未着手 |
 | ② p2p-asm スリム化 | 残置（ASM 核・M0 残部・M4 使い側・M5 fixtures）の依存付け替え + Kraken/x86-64 接続と LeanAsm/RV64 併存の整備 | 全体ビルド + proof test 群緑、新規3リポへの一方向依存確認 | 未着手 |
 | ③ Verity 統合 | `docs/asm-standard/ARCHITECTURE.md` 設置 + asm family を Verity プログラムに接続 | 接続形は②完了時にオーナーと確定 | 未着手 |
-| （後フェーズ） | waggle/WOOF Lean 定義（§7） | 定義 + ビルド緑（証明はしない） | 本スコープ外 |
+| （後フェーズ） | waggle/WOOF Lean 定義（§7） | 定義 + ビルド緑（証明はしない） | **wire層のみ完了**（Phase 2、2026-12-13。`lake build` 緑、`libp2p-asm-tests` 161 PASS、`Tests/Wire/check.py` 526/526、axioms・smoke 緑。証明はピン後 Phase 4）。定義の精細は実装台帳参照 |
 | （後フェーズ） | Kraken 上での証明再構築 / (b) ISA 再マップ | 別フェーズの計画を先に承認 | 本スコープ外 |
 
 各単位の共通義務: 実装の前に受入れ条件を満たす範囲だけを変えること、

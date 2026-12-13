@@ -39,6 +39,11 @@ varint、buffer resolver、時計判定、protobuf uint64、DER headerには全�
 [実装・検証の台帳](docs/implementation-status.md)、[設計書](docs/design.md)、
 [LeanAsmとの境界](docs/leanasm.md)、[移植元と信頼境界](docs/provenance.md)を参照してください。
 
+waggle v1 / WOOF v1 のwire層（libp2p/specs #732 と EIP-8529 ドラフトに基づく protobuf・SSZ
+レイアウトの符号化・復号）を [Libp2pAsm/Waggle](Libp2pAsm/Waggle/Codec.lean) と
+[Libp2pAsm/Woof](Libp2pAsm/Woof/Codec.lean) に実装済み。定理証明は仕様ピン確定後の
+Phase 4に保留中である（[family plan](docs/kraken-reconfiguration-plan.md) §7・§10）。
+
 ## 開発時の実行
 
 Lean/Elanを導入した環境で、固定した `lean-toolchain` を使用します。
@@ -81,6 +86,7 @@ python3 Tests/QuicWire/audit.py
 python3 Tests/Recovery/audit.py
 python3 Tests/Streams/check.py --native
 python3 Tests/Pipeline/check.py
+python3 Tests/Wire/check.py
 # TLS・RSAの全検査は各READMEの再現手順を参照
 ```
 
@@ -94,7 +100,7 @@ python3 Tests/Pipeline/check.py
 [RSA](Tests/RSA/README.md)、[証明書パーサー](Tests/Certificate/README.md)、
 [TLS部品](Tests/Tls/README.md)、[QUIC wire](Tests/QuicWire/README.md)、
 [stream/multistream/Ping](Tests/Streams/README.md)、[損失回復](Tests/Recovery/README.md)、
-[ASM核連結](Tests/Pipeline/README.md)、資源設定は
+[ASM核連結](Tests/Pipeline/README.md)、[waggle/WOOF wire](Tests/Wire/README.md)、資源設定は
 [Limitsと時計](docs/limits-and-clock.md) を参照してください。
 これは単体テスト用の実行経路で、ネットワークサーバーの起動手順ではありません。
 

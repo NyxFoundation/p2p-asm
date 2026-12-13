@@ -1,6 +1,6 @@
 ---
 title: 実装・検証の台帳
-last_updated: 2026-11-07
+last_updated: 2026-12-13
 tags:
   - implementation
   - testing
@@ -73,6 +73,65 @@ ClientHello／ServerHello 双方の認証と CertificateVerify 照合で動作�
   ping往復、資源上限の適用。
 - ループバック試験（`Tests/Connection/Loopback.lean`）: 相互認証、確認、収束、
   ping往復、静穏化を1シナリオで検証。`Tests/Main.lean` で全体81 PASS。
+
+## waggle v1 / WOOF v1 wire層（2026-12-13完了・証明は保留）
+
+waggle v1（libp2p/specs #732 ドラフト r1）と WOOF v1（EIPs PR #12792 / EIP-8529 ドラフト）の
+メッセージ型のwire層（符号化・復号）を `Libp2pAsm/Waggle/` と `Libp2pAsm/Woof/`
+に実装した。**両仕様ともドラフトで、ピンはTBD。本Phase（Phase 2）に定理証明・Refinementは含まない。**
+証明は仕様ピン確定後のPhase 4（家族計画 [kraken-reconfiguration-plan.md](kraken-reconfiguration-plan.md)）で行う。
+本ユニットの完了条件は、wire codec・ベクトルテスト・差分ハーネスの実装と、既存全検査（lake、smoke、axioms、QEMU差分）の緑維持である。
+gossipsub／req-resp／discv5／ENR／snappy／ピアスコアリングは対象外。`pieces` の SSZ-snappy
+圧縮は opaque bytes として透過に扱い、snappy FFI はここでは統合しない。
+
+### 対象型と配置
+
+- `Waggle/Types.lean`: `TopicSubscription`、`ObjectPieces`（protobuf wire shape）。
+- `Waggle/Constants.lean`: `protocolId`。骨格の `/waggle/1.0.0` は原典（#732）の `/waggle/1.0` に修正した（計画 A6 の確認点）。
+- `Waggle/Codec.lean`: 両メッセージの符号化・復号。field number はドラフト schema どおり（TopicSubscription = field 1、ObjectPieces = fields 2..4）、wire type はすべて length-delimited (2)。
+- `Woof/Types.lean`: EIP-8529 忠実に拡張。骨格の `AggregateHeader` は `aggregate.data` を欠く簡略形だったため、署名対象の原典定義（`AggregationBits`／`AttestationData`／`CommitteeBits` を含む `Attestation` 全体）を持つ形に置換。`ProofChunkMetadata` の have/request を SSZ bitvector として `List Bool` で表現。
+- `Woof/Constants.lean`（ピン確定時の差分を1化する集約点）: `totalProofChunks`=64、`proofChunkInclusionProofDepth`=6、`maxProofChunkSize`=16384、`xmssSignatureSize`=2404、`maxSignedAggregateHeaderSize`=6683、`maxCommitteesPerSlotPQ`=16。
+- `Woof/Codec.lean`: 定義済みレイアウトのバイト直接符号化（汎用SSZ実装は作らない）。
+- codec-asm から import したのは protobuf uint64 `ProtobufVarint.decode`（長さ prefix の受信）と multiformats `UnsignedVarint.encode`（最小LEB128の送信）。protobuf の最小符号化と byte 同一のため流用可。
+
+### SSZ レイアウト規則（根拠注記）
+
+- 直列化はフィールド順の連結で、可変部の offset（uint32 LE）は**可変フィールドの位置**に置き換わる（SSZ 直列化の規則。EIP-7916 により `ProgressiveBitlist`／`ProgressiveList` の直列化は `Bitlist[N]`／`List[type,N]` と同一）。
+- ビット詰めは **LSB-first**（byte の bit i が要素 i*8+j）。bitlist は終端ビット（残り最上位セットビット）つき、bitvector は終端なし。`ProofChunkMetadata` の根拠はこの SSZ 規約。
+- 複号側はSSZ規約の検査（offset 値の一致、終端ビットの存在、固定長の一致、ByteList 上限、未使用バイトの排除）を実装する。
+- 対象レイアウト:
+  - `AggregateID` = 48B = slot(u64 LE) + aggregator_index(u64 LE) + header_root(32B)。
+  - `ProofChunkMetadata` = 16B = have(Bitvector[64]) + request(Bitvector[64])。
+  - `Attestation` = [offset(4)=134][data:128][committee_bits:2][aggregation bits]。
+  - `AggregateHeader` = [aggregator_index:8][offset(4)=44][proof_chunks_root:32][attestation]。
+  - `SignedAggregateHeader` = [offset(4)=2408][signature:2404][AggregateHeader]。符号化・複号とも総長 ≤ 6683 を強制。
+  - `ProofChunk` = [index:1][offset(4)=197][inclusion proof:192][chunk ≤ 16384]。
+  - `AggregatePiece` = [offset(4)=8][offset(4)][signed_header?][chunk]。
+- 寸法の相互検証: aggregation bits 2,048 bits の `SignedAggregateHeader` が 2,843 バイト、32,768 bits が 6,683 バイトで、EIP-8529 ドラフト本文に記載の値と一致することをテストで固定した（`Tests/Wire.lean`）。
+
+### 判断事項（ピン確定時に再確認）
+
+| 判断 | 内容 |
+| --- | --- |
+| protobuf unknown field | ドラフトに定義のない field number / wire type は拒否。proto2 syntax の `required`／`optional` に従い objectID 欠落をエラー化（proto3 相互運用では skip が既定のため原典確認点） |
+| 非最短長さ varint | decode は protobuf 規定どおり受理（例: 長さ0の `0x80 0x00`）。encode は最小表現のみ |
+| 空ペイロード | タグ付き zero-length フィールドは「存在かつ空」として正格に復号。実装は presence とバイト長（0）を区別 |
+| committee_bits 幅 | consensus-specs pq preset `2f2bf712` の `MAX_COMMITTEES_PER_SLOT_PQ = 16`（mainnet）を暫定採用。minimal preset では値が異なるため Constants.lean で1カ所化 |
+| chunk index の範囲 | wire層は uint8。EIP の REJECT（index < TOTAL_PROOF_CHUNKS）はアプリ層検証として Phase 3 以降に置く |
+| topic 名導出 | `forkTopic` は骨格のまま（fork digest を含むトピック名導出は後フェーズの小モジュール） |
+| 昇格候補（codec-asm） | length-delimited bytes field の局所実装（`fieldTag`／`appendField`／`fieldList`）は codec-asm に載せていない。waggle v1 が 2 メッセージを超えて広がる時点で昇格を提出 |
+| 昇格候補（SSZ側） | `uint64LE`／`packBits`／offset書き込みなどの primitives は汎用 SSZ（leanSSZ／ssz-asm 帰属）に置かず、WOOF レイアウト用の局所実装のまま。ssz-asm 立ち上げ時に昇格検討 |
+
+### 実行した検査（本ユニット分）
+
+| 検査 | 現行の証拠 |
+| --- | --- |
+| `lake build` | 全ジョブ成功（wire層は `Tests.Main` の import 経由で既定ビルド対象。骨格の feature flag 注記を更新） |
+| `lake exe libp2p-asm-tests` | 161 PASS（既存93 + wire 68）で FAIL なし。
+| `python3 Tests/Wire/check.py` | 526/526: Lean driver（`libp2p-asm-wire`）対 独立oracle（`Tests/Wire/oracle.py`）。符号化の完全一致、decode後の 正規化再符号一致、malformed 変異（切り詰め・0ビット終端・オフセット破壊・境界超過）、非最短 varint 受理、境界（空pieces、16,384／16,385、6,683 ちょうど／1バイト超過）を含む |
+| `lake env lean Tests/Axioms.lean` | 新規2 codec（Waggle.Codec・Woof.Codec）を監査対象に追加。定理の新設はゼロで、公理は従来の閉集合のまま |
+| `lake exe libp2p-asm-kraken-smoke` | 緑 |
+| `python3 tests/native/clocks.py` | 509ケースで既存差分経路も緑（wire層改修による波及なしの確認） |
 
 ## 並列作業員の状況
 
