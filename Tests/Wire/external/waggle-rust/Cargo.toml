@@ -1,0 +1,12 @@
+[package]
+name = "waggle-rust-harness"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+prost = "0.14"
+bytes = "1"
+
+[[bin]]
+name = "waggle-rust-harness"
+path = "src/main.rs"

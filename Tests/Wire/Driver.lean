@@ -1,6 +1,7 @@
 import Std
 import Libp2pAsm.Waggle.Codec
 import Libp2pAsm.Woof.Codec
+import Libp2pAsm.Woof.Framing
 
 /-! Wire differential driver for the Python harness: reads one request per
 stdin line and writes one response per stdout line.
@@ -87,6 +88,17 @@ private def woofName : Libp2pAsm.Woof.SszError → String
   | .range => "range"
   | .truncated => "truncated"
 
+private def snappyName : Libp2pAsm.Woof.SnappyError → String
+  | .truncated => "snappy_truncated"
+  | .offset => "snappy_offset"
+  | .length => "snappy_length"
+
+private def framedName : Libp2pAsm.Woof.FramingError → String
+  | .snappy error => snappyName error
+  | .ssz error => woofName error
+  | .oversize => "oversize"
+  | .chunkIndex => "chunkIndex"
+
 private def waggled : Except Libp2pAsm.Waggle.DecodeError (List UInt8) →
     Except String (List UInt8)
   | .ok bytes => .ok bytes
@@ -96,6 +108,17 @@ private def woofed : Except Libp2pAsm.Woof.SszError (List UInt8) →
     Except String (List UInt8)
   | .ok bytes => .ok bytes
   | .error error => .error (woofName error)
+
+private def framedRoundTrip (payload : Libp2pAsm.Woof.AggregatePiece)
+    (strict : Bool) : Except String (List UInt8) :=
+  match Libp2pAsm.Woof.decodeAggregatePieceSnappy
+    (encodedOf Libp2pAsm.Woof.encodeAggregatePieceSnappy payload) strict with
+  | .error error => .error (framedName error)
+  | .ok piece => woofed (Libp2pAsm.Woof.encodeAggregatePiece piece)
+where
+  encodedOf : (Libp2pAsm.Woof.AggregatePiece → Except Libp2pAsm.Woof.SszError (List UInt8)) →
+      Libp2pAsm.Woof.AggregatePiece → List UInt8
+    | _, piece => (Libp2pAsm.Woof.encodeAggregatePieceSnappy piece).toOption.getD []
 
 private def woofRoundTrip
     (decode : List UInt8 → Except Libp2pAsm.Woof.SszError α)
@@ -196,15 +219,40 @@ private def run (op : String) (args : List (String × String)) :
     let signedHeader ←
       match optArg "noheader" args with
       | .some _ => .ok (Option.none : Option Libp2pAsm.Woof.SignedAggregateHeader)
-      | .none => do
-        let header ← buildSignedHeader args
-        .ok (.some header)
+      | .none =>
+          match buildSignedHeader args with
+          | .ok header => .ok (.some header)
+          | .error error => .error error
     woofed (Libp2pAsm.Woof.encodeAggregatePiece ⟨signedHeader, proofChunk⟩)
   | "piece.dec" => do
     let payload ← argHex "hex" args
     match Libp2pAsm.Woof.decodeAggregatePiece payload with
     | .error error => .error (woofName error)
     | .ok value => woofed (Libp2pAsm.Woof.encodeAggregatePiece value)
+  | "snap.enc" => do
+    let payload ← argHex "hex" args
+    .ok (Libp2pAsm.Woof.snappyEncode payload)
+  | "snap.dec" => do
+    let payload ← argHex "hex" args
+    match Libp2pAsm.Woof.snappyDecode payload with
+    | .error error => .error (snappyName error)
+    | .ok plain => .ok plain
+  | "fpiece.enc" => do
+    let proofChunk ← buildChunk args
+    let signedHeader ←
+      match optArg "noheader" args with
+      | .some _ => .ok (Option.none : Option Libp2pAsm.Woof.SignedAggregateHeader)
+      | .none =>
+          match buildSignedHeader args with
+          | .ok header => .ok (.some header)
+          | .error error => .error error
+    woofed (Libp2pAsm.Woof.encodeAggregatePieceSnappy ⟨signedHeader, proofChunk⟩)
+  | "fpiece.dec" => do
+    let payload ← argHex "hex" args
+    let strict := (optArg "strict" args).isSome
+    match Libp2pAsm.Woof.decodeAggregatePieceSnappy payload strict with
+    | .error error => .error (framedName error)
+    | .ok piece => woofed (Libp2pAsm.Woof.encodeAggregatePiece piece)
   | _ => .error s!"badargs: unknown op {op}"
 
 private def execute (text : String) : String :=

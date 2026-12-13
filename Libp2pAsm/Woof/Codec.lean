@@ -245,17 +245,33 @@ def decodeProofChunk (bytes : List UInt8) : Except SszError ProofChunk := do
   if chunk.length > maxProofChunkSize then .error .length
   return ⟨index, chunk, chunkInclusionProof⟩
 
-/- ## AggregatePiece: [offset: 4][offset: 4][signed header?][chunk] -/
+/- ## AggregatePiece: [offset: 4][offset: 4][signed header list?][chunk]. The
+`signed_header` list holds one variable-size element, so its own bytes are a
+list encoding: the element's 4-byte offset (value 4) followed by the header.
+An empty list contributes no bytes. -/
+
+/-- The `signed_header` list bytes: one variable-size element needs its own
+4-byte offset (the element data starts right after that slot), followed by
+the header; an empty list contributes no bytes. -/
+def encodeAggregatePieceHeaderList :
+    AggregatePiece → Except SszError (List UInt8) :=
+  fun piece =>
+    match piece.signedHeader with
+    | .none => .ok []
+    | .some header =>
+      match encodeSignedAggregateHeader header with
+      | .error error => .error error
+      | .ok headerBytes =>
+        match uint32LE 4 with
+        | .error error => .error error
+        | .ok elementOffsetBytes => .ok (elementOffsetBytes ++ headerBytes)
 
 def encodeAggregatePiece (piece : AggregatePiece) : Except SszError (List UInt8) := do
-  let signedHeaderBytes ←
-    match piece.signedHeader with
-    | .none => .ok ([] : List UInt8)
-    | .some header => encodeSignedAggregateHeader header
+  let signedHeaderListBytes ← encodeAggregatePieceHeaderList piece
   let chunkBytes ← encodeProofChunk piece.chunk
   let firstOffsetBytes ← uint32LE 8
-  let secondOffsetBytes ← uint32LE (8 + signedHeaderBytes.length)
-  return firstOffsetBytes ++ secondOffsetBytes ++ signedHeaderBytes ++ chunkBytes
+  let secondOffsetBytes ← uint32LE (8 + signedHeaderListBytes.length)
+  return firstOffsetBytes ++ secondOffsetBytes ++ signedHeaderListBytes ++ chunkBytes
 
 def decodeAggregatePiece (bytes : List UInt8) : Except SszError AggregatePiece := do
   if bytes.length < 8 then .error .truncated
@@ -263,10 +279,14 @@ def decodeAggregatePiece (bytes : List UInt8) : Except SszError AggregatePiece :
   let secondOffset ← uint32LEAt bytes 4
   if firstOffset != 8 then .error .offset
   if secondOffset < firstOffset || secondOffset > bytes.length then .error .offset
-  let signedHeaderBytes := (bytes.drop 8).take (secondOffset - 8)
+  let signedHeaderListBytes := (bytes.drop 8).take (secondOffset - 8)
   let signedHeader ←
-    if signedHeaderBytes.isEmpty then .ok .none
-    else match decodeSignedAggregateHeader signedHeaderBytes with
+    if signedHeaderListBytes.isEmpty then .ok .none
+    else
+      let elementOffset ← uint32LEAt signedHeaderListBytes 0
+      if elementOffset != 4 then .error .offset
+      let headerBytes := signedHeaderListBytes.drop 4
+      match decodeSignedAggregateHeader headerBytes with
       | .ok header => .ok (.some header)
       | .error error => .error error
   let chunk ← decodeProofChunk (bytes.drop secondOffset)

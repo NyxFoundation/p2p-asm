@@ -1,0 +1,1 @@
+/home/shouki/orca/workspaces/p2p-asm/woof-wire-phase2/Tests/Wire/external/woof-rust/target/release/woof-rust-harness: /home/shouki/orca/workspaces/p2p-asm/woof-wire-phase2/Tests/Wire/external/woof-rust/src/main.rs

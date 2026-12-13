@@ -87,6 +87,7 @@ python3 Tests/Recovery/audit.py
 python3 Tests/Streams/check.py --native
 python3 Tests/Pipeline/check.py
 python3 Tests/Wire/check.py
+python3 Tests/Wire/interop.py
 # TLS・RSAの全検査は各READMEの再現手順を参照
 ```
 

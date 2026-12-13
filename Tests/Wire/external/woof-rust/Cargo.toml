@@ -1,0 +1,29 @@
+[package]
+name = "woof-rust-harness"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# The lighthouse client's serializer crates, at the exact revisions the
+# leanvm-proof-broadcast branch pins (kamilsa/lighthouse Cargo.toml).
+ssz = { package = "ethereum_ssz", git = "https://github.com/sigp/ethereum_ssz", rev = "974f78f421fbf70cba4e8f84e0fa28c23ad54f34" }
+ssz_derive = { package = "ethereum_ssz_derive", git = "https://github.com/sigp/ethereum_ssz", rev = "974f78f421fbf70cba4e8f84e0fa28c23ad54f34" }
+# (the library crate name is `ssz`, matching the client imports)
+ssz_types = { git = "https://github.com/sigp/ssz_types", rev = "8955d22edc7633f26fe3b5ac933facb5121d717a" }
+tree_hash = { git = "https://github.com/sigp/tree_hash", rev = "e5ea1875edddf12438506c3751cbb313f9c52d08" }
+snap = "1"
+smallvec = "1"
+typenum = { version = "1", features = ["const-generics"] }
+
+[[bin]]
+name = "woof-rust-harness"
+path = "src/main.rs"
+
+# The lighthouse fork pins these git revisions while parts of the stack also
+# depend on the crates.io names; force every registry use to the same git
+# revisions the fork uses.
+[patch.crates-io]
+ssz = { package = "ethereum_ssz", git = "https://github.com/sigp/ethereum_ssz", rev = "974f78f421fbf70cba4e8f84e0fa28c23ad54f34" }
+ssz_derive = { package = "ethereum_ssz_derive", git = "https://github.com/sigp/ethereum_ssz", rev = "974f78f421fbf70cba4e8f84e0fa28c23ad54f34" }
+# (the library crate name is `ssz`, matching the client imports)
+tree_hash = { git = "https://github.com/sigp/tree_hash", rev = "e5ea1875edddf12438506c3751cbb313f9c52d08" }

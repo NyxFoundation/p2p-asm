@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import oracle  # noqa: E402
+import snappy as real_snappy  # noqa: E402
 
 BINARY = ROOT / ".lake" / "build" / "bin" / "libp2p-asm-wire"
 
@@ -44,6 +45,22 @@ def dec_response(decode, encode, data):
         return "ok " + encode(decode(data)).hex()
     except oracle.WireError as error:
         return "err " + error.name
+
+
+def snap_response(data):
+    # Lean decoder rules mirrored: failures carry the driver-prefixed names.
+    try:
+        return "ok " + oracle.snappy_decode(data).hex()
+    except oracle.WireError as error:
+        return "err snappy_" + error.name
+
+
+def fpiece_response(data, strict):
+    try:
+        piece = oracle.dec_aggregate_piece_framed(data, strict)
+    except oracle.WireError as error:
+        return "err " + error.name
+    return "ok " + oracle.enc_aggregate_piece(piece).hex()
 
 
 def bit_indices(rng, width, count=None):
@@ -290,6 +307,7 @@ def build_cases(seed):
         b"".join(root() for _ in range(5)).hex()), "err length")
 
     # pieces
+    piece_values = []
     for _ in range(16):
         args, chunkv = chunk_value(rng)
         if rng.random() < 0.45:
@@ -305,6 +323,55 @@ def build_cases(seed):
         for data in mutations(encoded, rng):
             add("piece.dec hex=" + data.hex(), dec_response(
                 oracle.dec_aggregate_piece, oracle.enc_aggregate_piece, data))
+        piece_values.append(value)
+
+    # snappy block codec: lean encode vs the real google codec, both decode
+    # directions, plus framed AggregatePiece round-trips and bounds
+    for name, payload in {
+        "empty": b"",
+        "short": b"\x01\x02\x03",
+        "literal-61": bytes(range(61)),
+        "literal-max60": bytes(60),
+        "rle": bytes(x for _ in range(5) for x in ([0, 1, 2, 3] + [3] * 16)),
+        "zeros": bytes(3000),
+        "piece-size": b"\x77" * 23276,
+        "piece-over": b"\x77" * 23277,
+        "pseudo": bytes(x for i in range(800)
+                        for x in [((i * 7 + 3) % 256) & 0xff, (i // 2) & 0xff,
+                                  (i * 13 % 16) & 0xff]),
+    }.items():
+        compressed = real_snappy.compress(payload)
+        add("snap.dec hex=" + compressed.hex(), "ok " + payload.hex())
+        add("snap.dec hex=" + payload.hex(), snap_response(payload))
+        for data in mutations(compressed, rng)[:2]:
+            add("snap.dec hex=" + data.hex(), snap_response(data))
+
+    for value in piece_values + [piece_values[0], piece_values[-1]]:
+        framed = oracle.enc_aggregate_piece_framed(value)
+        add("fpiece.dec hex=" + framed.hex(), dec_response(
+            oracle.dec_aggregate_piece_framed, oracle.enc_aggregate_piece, framed))
+        for strict in (True, False):
+            add("fpiece.dec hex=" + framed.hex() + (" strict=1" if strict else ""),
+                fpiece_response(framed, strict))
+        for data in mutations(framed, rng)[:3]:
+            add("fpiece.dec hex=" + data.hex(), fpiece_response(data, False))
+    # oversize frame: a piece whose declared length exceeds maxPieceLength
+    header_value = signed_header(rng, [True] * 2048)
+    piece = {"header": header_value, "chunk": {"index": 3, "chunk": os.urandom(16384),
+                                               "proof": [root() for _ in range(6)]}}
+    oversized_piece = dict(piece)
+    plain = oracle.enc_aggregate_piece(oversized_piece)
+    add("piece.dec hex=" + plain.hex(), "ok " + plain.hex())
+    # the framed over-bound header: encoding must reject it as over 6683
+    over_header = signed_header(rng, [True] * 32777)
+    over_piece = {"header": over_header, "chunk": piece["chunk"]}
+    add("fpiece.enc " + shdr_args(over_header) + " idx=" + str(over_piece["chunk"]["index"]) + " chunk=" + over_piece["chunk"]["chunk"].hex() + " proof=" + b"".join(over_piece["chunk"]["proof"]).hex(),
+        enc_response(oracle.enc_aggregate_piece_framed, over_piece))
+    add("fpiece.dec hex=" + oracle.enc_aggregate_piece_framed(piece).hex(),
+        fpiece_response(oracle.enc_aggregate_piece_framed(piece), False))
+    synthetic = bytes([0xC0, 0xB6, 0x01])  # varint 23360 > 23276
+    synthetic += real_snappy.compress(b"\x41" * 23360)
+    add("fpiece.dec hex=" + synthetic.hex(), "err oversize")
     return cases
 
 
@@ -328,12 +395,43 @@ def main():
             failures.append((request, expected, response))
     ok = len(cases) - len(failures)
     print(f"PASS waggle/woof wire differential: {ok}/{len(cases)} oracle cases agree")
+    import random
+    extra = cross_snappy(random.Random(args.seed + 1))
+    print(f"PASS snappy cross-checks: {extra} encoder round-trips agree")
     for request, expected, response in failures[:12]:
-        print(f"FAIL {request}\n  oracle: {expected}\n  lean:   {response}")
+        shown = request[:240]
+        print(f"FAIL {shown}\n  oracle: {expected[:120]}\n  lean:   {response[:120]}")
     if failures:
         print(f"FAIL: {len(failures)} mismatches")
         sys.exit(1)
 
 
+
+def cross_snappy(rng):
+    # Encoder cross-checks (post-hoc): both encoders' outputs must decode
+    # under the other implementation to the original payload.
+    checks = 0
+    payloads = [
+        b"", b"\x01\x02\x03", bytes(range(70)), bytes(3000),
+        bytes(x for _ in range(5) for x in ([0, 1, 2, 3] + [3] * 16)),
+        bytes(x for i in range(800) for x in [((i * 7 + 3) % 256) & 0xff,
+                                              (i // 2) & 0xff, (i * 13 % 16) & 0xff]),
+        os.urandom(4000),
+    ]
+    requests = ["snap.enc hex=" + payload.hex() for payload in payloads]
+    responses = wire(requests)
+    decoded_requests = []
+    for payload, response in zip(payloads, responses):
+        assert response.startswith("ok "), response[:60]
+        lean_encoded = bytes.fromhex(response[3:])
+        py_decoded = real_snappy.uncompress(lean_encoded)
+        assert py_decoded == payload, "python cannot decode the lean encoding"
+        decoded_requests.append("snap.dec hex=" + lean_encoded.hex())
+        checks += 1
+    second = wire(decoded_requests)
+    for payload, response in zip(payloads, second):
+        assert response == "ok " + payload.hex(), "lean cannot decode own encoding"
+        checks += 1
+    return checks
 if __name__ == "__main__":
     main()

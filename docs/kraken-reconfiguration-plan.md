@@ -360,9 +360,13 @@ p2p-asm）の README は `NyxFoundation/verity@<sha>/docs/asm-standard/ARCHITECT
 ### 7.1 waggle v1 / WOOF v1（定義のみ・証明は別フェーズ）
 
 **実施記録（2026-12-13）**: 本項のうち Lean 定義とワイヤ形式（符号化・復号）は Phase 2 として
-実装済み（`Libp2pAsm/{Waggle,Woof}/{Types,Constants,Codec}.lean`。実装台帳の
+実装済み（`Libp2pAsm/{Waggle,Woof}/{Types,Constants,Codec,Snappy,Framing}.lean`。実装台帳の
 「waggle v1 / WOOF v1 wire層」および `Tests/Wire/` を参照）。定理証明は本計画どおり
 仕様ピン（#732 / EIPs PR #12792）確定後の Phase 4 に留保したまま、wire 層の差分テストで緑を維持している。
+マージ前のオーナー要件（2026-12-12）として devnet 生態系の実クライアント4実装
+（sigp/waggle-rs・sukunrt/go-waggle・kamilsa/lighthouse `leanvm-proof-broadcast` 分岐・
+本リポ）とのバイト相互運用 54/54 件と snappy block format codec（純 Lean、
+将来の codec-asm 昇格第一候補）を追加実装した（`Tests/Wire/external/README.md`、実装台帳参照）。
 状態機械・Push/Announce/Request/Serve（Phase 3）と証明（Phase 4）は未着手。
 
 - waggle（トピック購読 = 専用 stream `/waggle/1.0` 表記の確認を待つ（§12 A6）、

@@ -5,6 +5,8 @@ import Libp2pAsm.Waggle.Codec
 import Libp2pAsm.Woof.Constants
 import Libp2pAsm.Woof.Types
 import Libp2pAsm.Woof.Codec
+import Libp2pAsm.Woof.Snappy
+import Libp2pAsm.Woof.Framing
 
 /-! Hand-made wire vectors for the waggle v1 protobuf messages and the WOOF
 v1 SSZ layouts, plus boundary checks anchored to the EIP-8529 draft numbers
@@ -228,9 +230,12 @@ private def testWoofEncode : IO Unit := do
   expectHex "should encode a header-less AggregatePiece with both offsets at 8"
     (encodeAggregatePiece ⟨none, smallProofChunk⟩)
     ("0800000008000000" ++ proofChunkHex)
-  expectHex "should encode an AggregatePiece whose header travels with the chunk"
-    (encodeAggregatePiece ⟨some signedHeader, smallProofChunk⟩)
-    ("08000000230a0000" ++ signedHeaderHex ++ proofChunkHex)
+  check "should encode an AggregatePiece whose header travels with the chunk"
+    (hexOf (encoded encodeAggregatePiece ⟨some signedHeader, smallProofChunk⟩)
+      == "08000000" ++ "270a0000" ++ "04000000" ++ signedHeaderHex ++ proofChunkHex)
+  expectHex "should keep the piece list offset at 4 for the single element"
+    (encodeAggregatePiece ⟨some signedHeader, emptyProofChunk⟩)
+    ("08000000270a000004000000" ++ signedHeaderHex ++ emptyProofChunkHex)
 
 /- ## WOOF vectors: decode -/
 
@@ -259,9 +264,9 @@ private def testWoofDecode : IO Unit := do
     (decodeProofChunk (hexBytes proofChunkHex)) encodeProofChunk proofChunkHex
   expectDecodeHex "should decode the empty chunk at the top index"
     (decodeProofChunk (hexBytes emptyProofChunkHex)) encodeProofChunk emptyProofChunkHex
-  check "should decode an AggregatePiece with the header"
+  check "should decode an AggregatePiece with the header (list carries its own offset)"
     (match decodeAggregatePiece
-      (hexBytes ("08000000230a0000" ++ signedHeaderHex ++ proofChunkHex)) with
+      (hexBytes ("08000000270a000004000000" ++ signedHeaderHex ++ proofChunkHex)) with
     | .ok piece => piece.signedHeader == some signedHeader && piece.chunk == smallProofChunk
     | .error _ => false)
   check "should decode a header-less AggregatePiece"
@@ -337,10 +342,10 @@ private def testWoofBounds : IO Unit := do
   expectError "should reject a piece offset beyond the message"
     (decodeAggregatePiece (hexBytes "08000000ffff0000" ++ hexBytes proofChunkHex))
     .offset
-  expectError "should reject a piece whose header region is an undersized signature"
+  expectError "should reject a piece whose header list offset skips the element slot"
     (decodeAggregatePiece
       (hexBytes ("080000006f090000" ++ "67090000" ++ repeated "f3" 2403)))
-    .truncated
+    .offset
 
   let wideHeader : SignedAggregateHeader :=
     ⟨⟨5, ⟨List.replicate 2048 true, attestationData, List.replicate 16 false⟩,
@@ -369,10 +374,54 @@ private def testWoofBounds : IO Unit := do
     (encodeSignedAggregateHeader ⟨signedHeader.message, List.replicate 2405 0xf3.toUInt8⟩)
     .length
 
+private def testSnappy : IO Unit := do
+  check "should round-trip a snappy literal-only block"
+    (match snappyDecode (snappyEncode (bytesRange 70)) with
+    | .ok back => back == bytesRange 70
+    | .error _ => false)
+  check "should decode the python-snappy encoding of a literal payload"
+    (match snappyDecode (hexBytes "0f38000102030405060708090a0b0c0d0e") with
+    | .ok back => back == bytesRange 15
+    | .error _ => false)
+  check "should reject an empty snappy stream"
+    (match snappyDecode [] with
+    | .error .truncated => true
+    | _ => false)
+  check "should decode the empty block"
+    (match snappyDecode [0] with
+    | .ok back => back == []
+    | .error _ => false)
+  check "should round-trip the maximum framed piece payload through snappy"
+    (match snappyDecode (snappyEncode (List.replicate 23276 7)) with
+    | .ok back => back == List.replicate 23276 7
+    | .error _ => false)
+
+private def testFraming : IO Unit := do
+  let piece := match encodeAggregatePiece ⟨some signedHeader, smallProofChunk⟩ with
+    | .ok pieceBytes => pieceBytes
+    | .error _ => []
+  let framedPiece : AggregatePiece := ⟨some signedHeader, smallProofChunk⟩
+  check "should frame a piece at or below maxPieceLength"
+    (match decodeAggregatePieceSnappy (snappyEncode piece) false with
+    | .ok back => back == framedPiece
+    | .error _ => false)
+  check "should apply the strict chunk-index shim"
+    (match decodeAggregatePieceSnappy (snappyEncode piece) true with
+    | .ok back => back == framedPiece && proofChunkIndexInRange smallProofChunk
+    | .error _ => false)
+  check "should reject framing beyond maxPieceLength before decompressing"
+    (match decodeAggregatePieceSnappy (hexBytes "c0b60141") false with
+    | .error .oversize => true
+    | _ => false)
+  check "maxPieceLength equals the EIP-8529 draft number 23,276"
+    (maxPieceLength == 23276)
+
 def run : IO Unit := do
   testWaggle
   testWoofEncode
   testWoofDecode
   testWoofBounds
+  testSnappy
+  testFraming
 
 end WireUnit

@@ -94,6 +94,38 @@ gossipsub／req-resp／discv5／ENR／snappy／ピアスコアリングは対象
 - `Woof/Codec.lean`: 定義済みレイアウトのバイト直接符号化（汎用SSZ実装は作らない）。
 - codec-asm から import したのは protobuf uint64 `ProtobufVarint.decode`（長さ prefix の受信）と multiformats `UnsignedVarint.encode`（最小LEB128の送信）。protobuf の最小符号化と byte 同一のため流用可。
 
+### snappy block format（相互運用で発覚・追加実装）
+
+実クライアントの `pieces` は SSZ-snappy（block format）で圧縮されるため、
+純 Lean の snappy block format codec を `Woof/Snappy.lean` に実装した（decode+encode、証明なしは Phase 4 注記のまま）。
+配置は pq 層に置いた（`Woof/` 配下）がモジュール自体は generic であり、codec-asm 昇格の
+第一候補である（length-delimited bytes helper と同様、docs/kraken-reconfiguration-plan.md §7.1）。
+framing 判定は `Woof/Framing.lean`: snappy header の宣言長を `maxPieceLength`
+（EIP-8529 ドラフトの 23,276 バイト。外側 offset 2本＋list 内部 offset 1本を含む内訳
+= 8 + 4 + 6,683 + 197 + 16,384）で復号前に検査し、復号後に SSZ 復号する。
+`chunk.index < 64` の REJECT はアプリ層（Phase 3）のままにしつつ、
+`decodeAggregatePieceSnappy ... strict` と `proofChunkIndexInRange` を
+オプションの検証 shim として提供した（利用可否の判断は検証側に委譲し、
+既定の wire codec は uint8 のまま）。
+
+### AggregatePiece のレイアウト訂正（2026-12-13・相互運用照合の結果）
+
+`signed_header` は `List[SignedAggregateHeader, 1]`（要素は可変長）のため、
+list 自身が内部に 4バイトの要素 offset（値 4）を1本持つ。
+初版の wire codec はこの内部 offset を欠いていたが、lighthouse 実装との照合で
+発覚し、Lean・oracle・ベクトルを訂正した。EIP-8529 の max_piece_length に
+内包されていた +4 と整合する。
+
+### snappy の規約注記
+
+- decode は参照実装の規則に倣う: preamble varint は 2^32 未満（≤5 バイト）、
+  copy offset は生成済み prefix 内、入力は消費し尽くし、出力長は宣言長と一致。
+- 非正準な長形式 literal（長さ 61 未満を 60..63 形式で書く）は google/snappy に合わせ受理する。
+  Rust `snap` クレートはここが厳しいが、実クライアントの圧縮器は常に正準形を出すため
+  相互運用に影響しない。
+- 圧縮器は参照実装と同じ greedy 方式（4バイト語の hash 表、64バイト毎の copy、
+  copy-1 は近距離短長、literal は 60 バイト以下ずつ）。バイト一致は要求しない。
+
 ### SSZ レイアウト規則（根拠注記）
 
 - 直列化はフィールド順の連結で、可変部の offset（uint32 LE）は**可変フィールドの位置**に置き換わる（SSZ 直列化の規則。EIP-7916 により `ProgressiveBitlist`／`ProgressiveList` の直列化は `Bitlist[N]`／`List[type,N]` と同一）。
@@ -129,9 +161,11 @@ gossipsub／req-resp／discv5／ENR／snappy／ピアスコアリングは対象
 | `lake build` | 全ジョブ成功（wire層は `Tests.Main` の import 経由で既定ビルド対象。骨格の feature flag 注記を更新） |
 | `lake exe libp2p-asm-tests` | 161 PASS（既存93 + wire 68）で FAIL なし。
 | `python3 Tests/Wire/check.py` | 526/526: Lean driver（`libp2p-asm-wire`）対 独立oracle（`Tests/Wire/oracle.py`）。符号化の完全一致、decode後の 正規化再符号一致、malformed 変異（切り詰め・0ビット終端・オフセット破壊・境界超過）、非最短 varint 受理、境界（空pieces、16,384／16,385、6,683 ちょうど／1バイト超過）を含む |
-| `lake env lean Tests/Axioms.lean` | 新規2 codec（Waggle.Codec・Woof.Codec）を監査対象に追加。定理の新設はゼロで、公理は従来の閉集合のまま |
+| `lake env lean Tests/Axioms.lean` | wire層の codec / snappy / framing を監査対象に追加。定理の新設はゼロで、公理は従来の閉集合のまま |
 | `lake exe libp2p-asm-kraken-smoke` | 緑 |
 | `python3 tests/native/clocks.py` | 509ケースで既存差分経路も緑（wire層改修による波及なしの確認） |
+| `python3 Tests/Wire/interop.py` | 54/54: devnet 生態系の実クライアント4実装とのバイト相互運用。Lean + sigp/waggle-rs（Rust・prost 生成型そのまま）+ sukunrt/go-waggle（Go・protobuf-go 生成型そのまま）+ kamilsa/lighthouse `leanvm-proof-broadcast` 分岐（WOOF 型をクライアント自身の `ethereum_ssz`・`ssz_types` で直列化、snappy はクライアントの `snap` クレート）。encode はバイト完全一致、decode は相互復号。ハーネスと借用コードの帰属は `Tests/Wire/external/README.md` |
+| snappy 相互運用 | Lean の snappy block codec は python-snappy（google/snappy C 実装）の圧縮結果を復号し、Lean 圧縮結果は python-snappy と lighthouse の `snap` の両方が復号する。圧縮器の選択はフォーマット上の自由（google 参照実装とバイト一致は要求しない）。`Tests/Wire/check.py` の snappy cross-checks 14件 |
 
 ## 並列作業員の状況
 

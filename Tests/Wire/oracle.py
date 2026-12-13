@@ -336,9 +336,9 @@ def chunk_of(data, base, i):
 
 
 def enc_aggregate_piece(p):
-    signed_header = enc_signed_aggregate_header(p["header"]) if p.get("header") else b""
+    header_list = (u32le(4) + enc_signed_aggregate_header(p["header"])) if p.get("header") else b""
     chunk = enc_proof_chunk(p["chunk"])
-    return u32le(8) + u32le(8 + len(signed_header)) + signed_header + chunk
+    return u32le(8) + u32le(8 + len(header_list)) + header_list + chunk
 
 
 def dec_aggregate_piece(data):
@@ -349,7 +349,165 @@ def dec_aggregate_piece(data):
         raise WireError("offset")
     if second < first or second > len(data):
         raise WireError("offset")
-    header_region = data[8:second]
-    header = dec_signed_aggregate_header(header_region) if header_region else None
+    header_list = data[8:second]
+    if header_list:
+        if le_number(header_list, 0, 4) != 4:
+            raise WireError("offset")
+        header = dec_signed_aggregate_header(header_list[4:])
+    else:
+        header = None
     piece = dec_proof_chunk(data[second:])
     return {"header": header, "chunk": piece}
+
+
+# --------------------------------------------------------------- snappy
+
+U32 = 2 ** 32
+
+def snappy_varint(data, pos=0):
+    """The snappy preamble varint: up to five bytes, below 2^32."""
+    value = 0
+    for shift in range(0, 40, 7):
+        if pos + shift // 7 >= len(data):
+            raise WireError("truncated")
+        byte = data[pos + shift // 7]
+        value += (byte & 0x7F) << shift
+        if byte < 0x80:
+            if value >= U32:
+                raise WireError("length")
+            return value, shift // 7 + 1
+        if shift // 7 >= 4:
+            raise WireError("length")
+    raise WireError("truncated")
+
+
+def snappy_copy(out, offset, length):
+    if offset == 0 or offset > len(out):
+        raise WireError("offset")
+    if length == 0:
+        return out
+    return out + (out[-offset:] * (length // offset + 1))[:length] if offset < length \
+        else out + out[-offset:-offset + length]
+
+
+def snappy_decode(data):
+    """Independent block-format decoder mirroring the Lean rules."""
+    if not data:
+        raise WireError("truncated")
+    declared, consumed = snappy_varint(data)
+    rest = data[consumed:]
+    if declared == 0:
+        if rest:
+            raise WireError("length")
+        return b""
+    out = bytearray()
+    pos = 0
+    while pos < len(rest):
+        tag = rest[pos]
+        pos += 1
+        kind = tag & 3
+        if kind == 0:
+            minus_one = tag >> 2
+            if minus_one < 60:
+                length = minus_one + 1
+                extra = 0
+            else:
+                extra = minus_one - 59
+                if len(rest) - pos < extra:
+                    raise WireError("truncated")
+                minus_one = int.from_bytes(rest[pos:pos + extra], "little")
+                pos += extra
+                length = minus_one + 1
+                if length < 61:
+                    raise WireError("length")
+            if len(out) + length > declared or len(rest) - pos < length:
+                raise WireError("length" if len(out) + length > declared else "truncated")
+            out += rest[pos:pos + length]
+            pos += length
+        elif kind in (1, 2, 3):
+            if kind == 1:
+                if pos >= len(rest):
+                    raise WireError("truncated")
+                length = 4 + ((tag >> 2) & 7)
+                offset = ((tag >> 5) << 8) + rest[pos]
+                pos += 1
+            else:
+                want = 2 if kind == 2 else 4
+                if len(rest) - pos < want:
+                    raise WireError("truncated")
+                length = 1 + (tag >> 2)
+                offset = int.from_bytes(rest[pos:pos + want], "little")
+                pos += want
+            if len(out) + length > declared:
+                raise WireError("length")
+            if offset == 0 or offset > len(out):
+                raise WireError("offset")
+            if offset < length:
+                block = bytes(out[-offset:]) * (length // offset + 1)
+                out += block[:length]
+            else:
+                out += out[len(out) - offset:len(out) - offset + length]
+    if len(out) < declared:
+        raise WireError("truncated")
+    if len(out) > declared:
+        raise WireError("length")
+    return bytes(out)
+
+
+def snappy_varint_bytes(value):
+    out = bytearray()
+    while True:
+        byte = value % 128
+        value //= 128
+        if value:
+            out.append(0x80 | byte)
+        else:
+            out.append(byte)
+            break
+    return bytes(out)
+
+
+def snappy_emit_literal(payload, out):
+    while payload:
+        chunk, payload = payload[:60], payload[60:]
+        out += bytes([(len(chunk) - 1) * 4]) + chunk
+    return out
+
+
+def max_piece_length():
+    return 8 + 4 + MAX_SIGNED_AGGREGATE_HEADER_SIZE + \
+        (1 + 4 + PROOF_CHUNK_INCLUSION_PROOF_DEPTH * 32 + MAX_PROOF_CHUNK_SIZE)
+
+
+def enc_aggregate_piece_framed(p):
+    """Frame an AggregatePiece: SSZ then snappy block compression. The test
+    suite's canonical compressor; python-snappy is the independent check."""
+    import snappy as real_snappy
+    plain = enc_aggregate_piece(p)
+    compressed = real_snappy.compress(plain)
+    return compressed
+
+
+def real_snappy_ref():
+    import snappy
+    return snappy
+
+
+def dec_aggregate_piece_framed(data, strict=False):
+    # Framing decode with the same checks and error scoping as the Lean
+    # helper: snappy-scope failures carry the snappy_ prefix, SSZ failures
+    # the bare SSZ names, and the bounds/index rules their own names.
+    declared, _ = snappy_varint(data)
+    if declared > max_piece_length():
+        raise WireError("oversize")
+    try:
+        plain = real_snappy_ref().uncompress(data)
+    except Exception:
+        try:
+            plain = snappy_decode(data)
+        except WireError as error:
+            raise WireError("snappy_" + error.name)
+    piece = dec_aggregate_piece(plain)
+    if strict and piece["chunk"]["index"] >= TOTAL_PROOF_CHUNKS:
+        raise WireError("chunkIndex")
+    return piece
