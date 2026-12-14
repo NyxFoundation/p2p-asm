@@ -49,6 +49,7 @@ def valid_cases(oracle):
                (b"id", b"meta", b"pieces"), (b"", b"", b""),
                (rng.randbytes(48), rng.randbytes(16), rng.randbytes(300))]
     fixture = json.loads((ROOT / "tests/waggle-s1-fixtures.json").read_text())
+    assert bytes.fromhex(fixture["protocol_id"]) == b"/waggle/1.0", "pinned draft protocol ID"
     topics.append((bytes.fromhex(fixture["subscription_topic"]),))
     objects.append(tuple(bytes.fromhex(fixture[key]) for key in
                          ("pieces_object", "pieces_metadata", "pieces_content")))

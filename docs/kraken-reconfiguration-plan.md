@@ -1,6 +1,6 @@
 ---
 title: Kraken 移行とリポジトリ分割の再構成計画
-last_updated: 2026-12-12
+last_updated: 2026-12-15
 tags:
   - planning
   - kraken
@@ -359,15 +359,15 @@ p2p-asm）の README は `NyxFoundation/verity@<sha>/docs/asm-standard/ARCHITECT
 
 ### 7.1 waggle v1 / WOOF v1（定義のみ・証明は別フェーズ）
 
-- waggle（トピック購読 = 専用 stream `/waggle/1.0.0` 表記の確認を待つ（§12 A6）、
+- waggle（トピック購読 = 専用 stream `/waggle/1.0`、libp2p/specs#732 @9328b68 に一致）、
   `TopicSubscription`/`ObjectPieces` ワイヤ、fork digest 単位の subscribe 切替）と
   WOOF（`SignedAggregateHeader`/`AggregateID`/`AggregatePiece`/`ProofChunkMetadata`、
   64 チャンク分割・包含証明 depth 6・tracking window・Push/Announce/Request/Serve）を
   **Lean 定義（構造・状態機械・ワイヤ形式）まで** 作る。REJECT/IGNORE の判定関数は
   署名・委員会判定を抽象判定（注入関数）として受け、consensus 側判定は対象外。
 - SSZ は leanSSZ 帰属（§6.1）。Snappy とトピック名導出は新規小モジュール。
-- 仕様ピン（waggle libp2p/specs#732 と EIPs PR-12792）は TBD。定数・表・topic 名は
-  1 モジュールに集約し、ピン確定時の差分を 1 化する。
+- 仕様ピンは waggle libp2p/specs#732 @9328b68 と EIPs PR-12792 @2d8a596。
+  定数・表・topic 名はこのドラフトに合わせる。
 
 ### 7.2 廃止対象
 
@@ -442,7 +442,7 @@ gossipsub `beacon_aggregate_and_proof` は p2p-asm 内にコードが無い。�
 | A4 | namespace 確認（`CodecAsm`/`CryptoAsm`/`QuicAsm`、`Libp2pAsm` 維持） | 確定案のままで問題ないかの確認 |
 | A5 | GitHub リポジトリ作成と remoting の実行タイミング（codec-asm / crypto-asm / quic-asm の3件のみ。①の段階） | いずれも PM-Verity が作成（worker は `gh repo create` を実行しない）。家族標準は新規リポではなく `NyxFoundation/verity@<sha>/docs/asm-standard/ARCHITECTURE.md` に置き、各 README をコミットでピン（README 更新は worker） |
 | A6 | spike 失敗時の fallback（nightly 既存ツリーが壊れた場合） | blocker 報告後、Kraken 改 rev・vendor backport・本家 stable 対応待ちの 3 択（K-1 結果で確認済み: 成功なら不要） |
-| 後フェーズ | protocol ID 表記（原典 `/waggle/1.0` vs 運用側記述 `/waggle/1.0.0`）、署名/委員会判定の抽象化境界、SSZ 帰属（leanSSZ vs ssz-asm） | §7 に留め書き。pq-devnet-5 層着手時の最初の判断 |
+| 後フェーズ | protocol ID は libp2p/specs#732 @9328b68 の `/waggle/1.0` に確定。署名/委員会判定の抽象化境界、SSZ 帰属（leanSSZ vs ssz-asm） | §7 に留め書き。pq-devnet-5 層着手時の最初の判断 |
 
 ## 12. 参照・ピン台帳
 
