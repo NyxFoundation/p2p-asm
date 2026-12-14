@@ -11,8 +11,9 @@ tags:
 The opt-in `Waggle` Lean library provides bounded topic membership, WOOF
 validation, and Push/Announce/Request/Serve scheduling. `Libp2pAsm.Waggle.Node`
 is the public entry point. It remains separate from default build targets.
-The negotiated protocol stays `/waggle/1.0.0`; fork topics use exactly four
-digest bytes and lowercase hexadecimal in
+The protocol ID is `/waggle/1.0`, matching
+[libp2p/specs#732 at 9328b68](https://github.com/libp2p/specs/blob/9328b68f8375c54dbe197e1814014a9c916ca5a4/pubsub/waggle.md).
+Fork topics use exactly four digest bytes and lowercase hexadecimal in
 `/eth2/{digest}/beacon_aggregate_and_proof/ssz_snappy`.
 
 ## Integration contract
