@@ -10,8 +10,8 @@ abbrev ObjectID := List UInt8
 abbrev PieceMetadata := List UInt8
 abbrev Pieces := List UInt8
 
-/-- The protocol identifier advertised by waggle peers. -/
-def protocolId : List UInt8 := "/waggle/1.0.0".toUTF8.data.toList
+/-- Protocol identifier from libp2p/specs#732 at 9328b68. -/
+def protocolId : List UInt8 := "/waggle/1.0".toUTF8.data.toList
 
 /-- `TopicSubscription` protobuf wire shape (field 1, length-delimited bytes). -/
 structure TopicSubscription where
