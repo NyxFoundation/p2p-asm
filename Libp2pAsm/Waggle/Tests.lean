@@ -4,7 +4,7 @@ import Libp2pAsm.Waggle.Wire
 import Libp2pAsm.Woof.Types
 import Libp2pAsm.Woof.Constants
 import Libp2pAsm.Woof.Ssz
-import Libp2pAsm.Woof.Chunking
+import Libp2pAsm.Woof.Merkle
 
 /-! S-1 skeleton tests: wire-shape roundtrips and width checks at the Lean
 layer. The generated vectors double as the QEMU differential fixtures for
@@ -13,6 +13,16 @@ the waggle protobuf (S-3) and WOOF chunking (S-4) asm leaves. -/
 namespace Libp2pAsm.Waggle.Tests
 
 open Libp2pAsm.Waggle Libp2pAsm.Woof
+
+private def encoded (encoder : α → Except SszError (List UInt8)) (value : α) : List UInt8 :=
+  (encoder value).toOption.get!
+
+private def decoded (decoder : List UInt8 → Except SszError α) (value : List UInt8) : Option α :=
+  (decoder value).toOption
+
+private def wellFormedID (value : AggregateID) : Bool := (encodeAggregateID value).isOk
+private def wellFormedHeader (value : SignedAggregateHeader) : Bool :=
+  (encodeSignedAggregateHeader value).isOk
 
 private def check (name : String) (ok : Bool) : IO Unit := do
   unless ok do throw (IO.userError s!"FAIL: {name}")
@@ -35,7 +45,7 @@ def sampleHeader (seed : Nat) : AggregateHeader :=
   { aggregatorIndex := 7 + seed
   , aggregate :=
       { aggregationBits := fixtureBits (17 + seed % 9) seed
-      , data := fixture seed 32
+      , data := ⟨seed, 0, fixture seed 32, 1, fixture (seed+1) 32, 2, fixture (seed+2) 32⟩
       , committeeBits := fixtureBits 16 seed }
   , proofChunksRoot := fixture (seed + 1) 32 }
 
@@ -65,22 +75,22 @@ def piecesCase (objectID metadata pieces : List UInt8) : Bool :=
 -- S-1 (b) WOOF container roundtrips -----------------------------------------
 
 def aggregateIDCase (slot aggregator : Nat) (header : AggregateHeader) : Bool :=
-  let id := aggregateIDOf sha256 slot aggregator header
+  let id : AggregateID := ⟨slot, aggregator, (headerRootOf header).toOption.get!⟩
   wellFormedID id &&
-  desAggregateID (sszAggregateID id) == some id &&
-  (sszAggregateID id).length == 48
+  (decoded decodeAggregateID) ((encoded encodeAggregateID) id) == some id &&
+  ((encoded encodeAggregateID) id).length == 48
 
 def metadataCase (haveBitsMask requestMask : Nat) : Bool :=
   let m : ProofChunkMetadata := { haveBits := fixtureBits 64 haveBitsMask, requestBits := fixtureBits 64 requestMask }
-  desMetadata (sszMetadata m) == some m && (sszMetadata m).length == 16
+  (decoded decodeProofChunkMetadata) ((encoded encodeProofChunkMetadata) m) == some m && ((encoded encodeProofChunkMetadata) m).length == 16
 
 def signedHeaderCase (s : SignedAggregateHeader) : Bool :=
   wellFormedHeader s &&
-  desSignedHeader (sszSignedHeader s) == some s &&
-  (sszSignedHeader s).length == 4 + XMSS_SIGNATURE_SIZE + (sszAggregateHeader s.message).length
+  (decoded decodeSignedAggregateHeader) ((encoded encodeSignedAggregateHeader) s) == some s &&
+  ((encoded encodeSignedAggregateHeader) s).length == 4 + XMSS_SIGNATURE_SIZE + ((encoded encodeAggregateHeader) s.message).length
 
 def pieceCase (p : AggregatePiece) : Bool :=
-  desPiece (sszPiece p) == some p
+  (decoded decodeAggregatePiece) ((encoded encodeAggregatePiece) p) == some p
 
 -- S-1 (c) chunking + merkle --------------------------------------------------
 
@@ -93,24 +103,26 @@ def chunkingCase (proofLength seed : Nat) : Bool :=
     chunks.all (fun c => c.length ≤ size) &&
     (if proofLength == 0 then chunks.all (fun c => c.isEmpty)
      else (chunks.filter (fun c => !c.isEmpty)).length * size ≥ proofLength)
-  let root := computeProofChunksRoot proof
+  let levels := merkleLevels (chunks.map sha256)
+  let root := treeRoot levels
+  let branch := fun index => (List.range 6).map fun depth =>
+    ((levels[depth]?.getD []).toArray.getD ((index / 2^depth) ^^^ 1) [])
   layout && reconstructedProofValid chunks root &&
   (List.range TOTAL_PROOF_CHUNKS).all (fun i =>
-    verifyChunkInclusionProof (rootAt chunks i) (chunkInclusionBranch proof i) i root) &&
-  !verifyChunkInclusionProof (rootAt chunks 3) (chunkInclusionBranch proof 3) 3
+    verifyChunkInclusionProof (rootAt chunks i) (branch i) i root) &&
+  !verifyChunkInclusionProof (rootAt chunks 3) (branch 3) 3
       (computeProofChunksRoot (fixture (seed + 1) (proofLength + 1))) &&
   !verifyChunkInclusionProof (fixture (seed + 2) (proofLength % 17 + 1))
-      (chunkInclusionBranch proof 3) 3 root &&
-  !verifyChunkInclusionProof (rootAt chunks 5) ((chunkInclusionBranch proof 5).take 5) 5 root
+      (branch 3) 3 root &&
+  !verifyChunkInclusionProof (rootAt chunks 5) ((branch 5).take 5) 5 root
 
 -- S-1 (d) tracking window and width checks ----------------------------------
 
-private def chunkIndexMasked (index : Nat) : ChunkIndex := index % TOTAL_PROOF_CHUNKS
 
-/-- A wire chunk index of 64 is malformed (the merkle verify masks the low
-six bits, the deserializer rejects the index outright). -/
+
+/-- A wire chunk index of 64 is malformed. -/
 private def desChunkIndex64 : Bool :=
-  (desChunk ([UInt8.ofNat 64] ++ word chunkDataOffset ++
+  ((decoded decodeProofChunk) ([UInt8.ofNat 64] ++ (encoded uint32LE 197) ++
     ((List.range 6).map (fun _ => fixture 7 32)).foldl (fun acc r => acc ++ r) [])).isNone
 
 /-- Tracking window: `slot + MIN_ATTESTATION_INCLUSION_DELAY_PQ`, plus the
@@ -126,9 +138,9 @@ def widthCase : Bool :=
   signedHeaderCase (sampleSignedHeader 0) &&
   !wellFormedHeader { message := sampleHeader 0, signature := (sampleSignature 0).drop 1 } &&
   !wellFormedHeader { message := sampleHeader 0, signature := sampleSignature 0 ++ [0] } &&
-  -- chunk index reads only the low 6 bits: 64 and 0 land on the same leaf
+  -- Out-of-range indices must not alias a valid leaf.
   (desChunkIndex64 == true) &&
-  ((chunkIndexMasked 64) == (chunkIndexMasked 0))
+  !verifyChunkInclusionProof [] (chunkInclusionBranch [] 0) 64 (computeProofChunksRoot [])
 
 -- Fixture vectors for the S-3/S-4 asm differential harnesses ------------------
 
@@ -149,19 +161,19 @@ def fixtures : String :=
   let pieceWith := samplePiece 0 true
   let pieceWithout := samplePiece 1 false
   let header := sampleSignedHeader 2
-  let id := aggregateIDOf sha256 424242 77 header.message
+  let id : AggregateID := ⟨424242, 77, (headerRootOf header.message).toOption.get!⟩
   "{\"subscription\": \"" ++ hex (encodeTopicSubscription sub) ++ "\",\n" ++
   "\"subscription_topic\": \"" ++ hex sub.topicID ++ "\",\n" ++
   "\"pieces\": \"" ++ hex (encodeObjectPieces pieces) ++ "\",\n" ++
   "\"pieces_object\": \"" ++ hex pieces.objectID ++ "\",\n" ++
   "\"pieces_metadata\": \"" ++ hex (pieces.piecesMetadata.getD []) ++ "\",\n" ++
   "\"pieces_content\": \"" ++ hex (pieces.pieces.getD []) ++ "\",\n" ++
-  "\"aggregate_id\": \"" ++ hex (sszAggregateID id) ++ "\",\n" ++
-  "\"signed_header\": \"" ++ hex (sszSignedHeader header) ++ "\",\n" ++
+  "\"aggregate_id\": \"" ++ hex ((encoded encodeAggregateID) id) ++ "\",\n" ++
+  "\"signed_header\": \"" ++ hex ((encoded encodeSignedAggregateHeader) header) ++ "\",\n" ++
   "\"header_root\": \"" ++ hex header.message.proofChunksRoot ++ "\",\n" ++
-  "\"piece_with_header\": \"" ++ hex (sszPiece pieceWith) ++ "\",\n" ++
-  "\"piece_without_header\": \"" ++ hex (sszPiece pieceWithout) ++ "\",\n" ++
-  "\"metadata\": \"" ++ hex (sszMetadata { haveBits := fixtureBits 64 5, requestBits := fixtureBits 64 9 }) ++ "\",\n" ++
+  "\"piece_with_header\": \"" ++ hex ((encoded encodeAggregatePiece) pieceWith) ++ "\",\n" ++
+  "\"piece_without_header\": \"" ++ hex ((encoded encodeAggregatePiece) pieceWithout) ++ "\",\n" ++
+  "\"metadata\": \"" ++ hex ((encoded encodeProofChunkMetadata) { haveBits := fixtureBits 64 5, requestBits := fixtureBits 64 9 }) ++ "\",\n" ++
   "\"chunk_roots\": [" ++
     (chunksOf.map (fun p => "\"" ++ hex (computeProofChunksRoot p) ++ "\"")).foldl
       (fun a s => if a == "" then s else a ++ ", " ++ s) "" ++ "],\n" ++
@@ -195,14 +207,21 @@ private def specSuite : IO Unit := do
   check "S-1b: AggregatePiece SSZ roundtrip with and without header"
     ((List.range 6).all (fun i => pieceCase (samplePiece i (i % 2 == 0)) &&
       pieceCase (samplePiece i false)))
-  check "S-1b: header root commitment is the serialization hash"
-    ((List.range 5).all (fun i =>
-      headerRootOf sha256 (sampleHeader i) == sha256 (sszAggregateHeader (sampleHeader i))))
+  check "should bind all progressive header fields to the Merkle root"
+    ((List.range 5).all fun i =>
+      let h := sampleHeader i
+      (headerRootOf h).toOption != (headerRootOf { h with aggregatorIndex := h.aggregatorIndex + 1 }).toOption)
   check "S-1c: chunking + merkle root + inclusion proofs (varied sizes)"
     ([0, 1, 63, 64, 65, 2047, 4096, 16384, 16385, 131072, 200000].all (fun n =>
       chunkingCase n (n % 11 + 1)))
   check "S-1d: tracking window and width checks"
     (trackingWindowEnd 900 == 902 && widthCase)
+  check "should reject a noncanonical chunk distribution during reconstruction"
+    (let proof : List UInt8 := [1, 2]
+     let root := computeProofChunksRoot proof
+     reconstructedProofValid (computeProofChunks proof) root &&
+     !reconstructedProofValid (proof :: List.replicate 63 []) root &&
+     !reconstructedProofValid (computeProofChunks proof |>.take 63) root)
 
 /-- `waggle-tests` runs the S-1 suite, or dumps the QEMU fixture vectors
 with `waggle-tests --fixtures <path>`. -/

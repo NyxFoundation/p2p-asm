@@ -10,9 +10,7 @@ specification. The proof serializes as a `ByteList` (raw bytes, no
 length prefix); the chunk size is `ceil(len / TOTAL_PROOF_CHUNKS)`; no
 padding is added, so the trailing chunks may be empty.
 
-Leaf hashes are the padded SHA-256 of a chunk. Internal node hashes are
-the unpadded one-block compression of two concatenated 32-byte nodes —
-the SSZ `hash` of the tree, never a padded full-message hash. -/
+Leaf and internal-node hashes use full, padded SHA-256. -/
 
 namespace Libp2pAsm.Woof
 
@@ -23,15 +21,6 @@ def sha256 (message : List UInt8) : List UInt8 :=
   match CryptoAsm.Spec.Crypto.SHA256.hash message with
   | .ok bytes => bytes
   | .error _ => []
-
-/-- Unpadded one-block SHA-256 over at most 64 bytes, zero-padded to the
-block: the internal node hash of the chunks tree. -/
-def sha256Block (node : List UInt8) : List UInt8 :=
-  let head := node.take 64
-  let padded := head ++ List.replicate (64 - head.length) 0
-  let block : Vector UInt8 64 :=
-    Vector.ofFn fun i : Fin 64 => (padded.toArray.getD i.val 0)
-  (CryptoAsm.Spec.Crypto.SHA256.compress initial block).toBytes
 
 -- EIP-8529 §Chunking ------------------------------------------------------
 
@@ -51,13 +40,13 @@ def levelOf : List Root → List Root
   | level =>
     (List.range (level.length / 2)).map (fun j =>
       match level[2 * j]?, level[2 * j + 1]? with
-      | some a, some b => sha256Block (a ++ b)
-      | some a, none => sha256Block a
+      | some a, some b => sha256 (a ++ b)
+      | some a, none => sha256 a
       | _, _ => [])
 
 /-- The levels of the chunks tree, leaf level first, 64 leaves deep 0. -/
 def merkleLevels (leaves : List Root) : List (List Root) :=
-  (((List.range (PROOF_CHUNK_INCLUSION_PROOF_DEPTH + 1)).foldl
+  (((List.range PROOF_CHUNK_INCLUSION_PROOF_DEPTH).foldl
       (fun acc _ => levelOf (acc.head?.getD []) :: acc) [leaves]).reverse)
 
 /-- Root of the padded 64-leaf tree over the chunk hashes. -/
@@ -80,15 +69,16 @@ def chunkInclusionBranch (proof : List UInt8) (index : ChunkIndex) : List Root :
     | none => [])
 
 /-- `verify_proof_chunk_inclusion_proof`: `is_valid_merkle_branch` of
-`hash(chunk)` over the depth-6 branch at `index` (only the low 6 bits of
-the index are read) to the root. -/
+`hash(chunk)` over the depth-6 branch at `index` to the root. -/
 def verifyChunkInclusionProof (chunk : Chunk) (branch : List Root)
     (index : ChunkIndex) (root : Root) : Bool :=
-  if branch.length != PROOF_CHUNK_INCLUSION_PROOF_DEPTH then false else
-  let idx := index % TOTAL_PROOF_CHUNKS
+  if index ≥ TOTAL_PROOF_CHUNKS || chunk.length > MAX_PROOF_CHUNK_SIZE ||
+      branch.length != PROOF_CHUNK_INCLUSION_PROOF_DEPTH || root.length != 32 ||
+      !(branch.all fun node => node.length == 32) then false else
+  let idx := index
   let compute := branch.zipIdx.foldl (fun acc (sibling, depth) =>
     let right := (idx / 2 ^ depth) % 2 == 1
-    if right then sha256Block (sibling ++ acc) else sha256Block (acc ++ sibling))
+    if right then sha256 (sibling ++ acc) else sha256 (acc ++ sibling))
     (sha256 chunk)
   compute == root
 
@@ -96,6 +86,7 @@ def verifyChunkInclusionProof (chunk : Chunk) (branch : List Root)
 64 chunks, re-chunked and re-hashed, reproduces the signed root. -/
 def reconstructedProofValid (chunks : List Chunk) (root : Root) : Bool :=
   let proof := chunks.foldl (fun acc c => acc ++ c) []
-  computeProofChunksRoot proof == root
+  chunks.length == TOTAL_PROOF_CHUNKS && proof.length ≤ MAX_STARK_PROOF_SIZE &&
+  chunks == computeProofChunks proof && computeProofChunksRoot proof == root
 
 end Libp2pAsm.Woof

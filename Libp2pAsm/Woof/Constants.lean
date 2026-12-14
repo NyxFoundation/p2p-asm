@@ -43,7 +43,7 @@ def MAX_SIGNED_AGGREGATE_HEADER_SIZE : Nat := 6683
 def MAX_PIECE_LENGTH : Nat := 23276
 
 /-- Sanity bound on attestation aggregation bits. -/
-def MAX_AGGREGATION_BITS : Nat := 65536
+def MAX_AGGREGATION_BITS : Nat := 32768
 
 /-- Chunks each valid chunk is pushed to (EIP-8529 dissemination). -/
 def PUSH_PEERS : Nat := 2

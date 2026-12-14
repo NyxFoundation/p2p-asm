@@ -43,7 +43,7 @@ globs = ["Libp2pAsm.Waggle.*", "Libp2pAsm.Woof.*"]
 name = "WaggleAsm"
 srcDir = "asm/rv64"
 roots = ["Libp2pAsm.Asm.Waggle.Wire"]
-globs = ["Libp2pAsm.Asm.Waggle.*"]
+globs = ["Libp2pAsm.Asm.Waggle.*", "Libp2pAsm.Asm.Woof.*"]
 
 [[lean_lib]]
 name = "Tests"
@@ -69,3 +69,11 @@ root = "Libp2pAsm.Waggle.Tests"
 [[lean_exe]]
 name = "waggle-wire-probe"
 root = "Tests.Waggle.Probe"
+
+[[lean_exe]]
+name = "woof-wire-probe"
+root = "Tests.Woof.Probe"
+
+[[lean_exe]]
+name = "woof-spec-probe"
+root = "Tests.Woof.SpecProbe"
