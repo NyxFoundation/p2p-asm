@@ -1,6 +1,7 @@
 import Std
 import Libp2pAsm.Waggle.Types
 import Libp2pAsm.Waggle.Wire
+import Libp2pAsm.Waggle.Dissemination
 import Libp2pAsm.Woof.Types
 import Libp2pAsm.Woof.Constants
 import Libp2pAsm.Woof.Ssz
@@ -171,6 +172,24 @@ def fixtures : String :=
 
 -- Suite ----------------------------------------------------------------------
 
+/-- S-5: dissemination state machine checks on a three-peer topic.
+-/
+def disseminationCase : Bool :=
+  let st := openTracking (aggregateIDOf sha256 9 3 (sampleHeader 0)) [1, 2, 3]
+  -- push targets round-robin over pushPeers, cursor advances
+  pushTargets st == [1, 2] &&
+  pushTargets (receiveChunk st 5) == [3, 1] &&
+  -- re-receiving a held chunk does not duplicate it
+  (receiveChunk (receiveChunk st 5) 5).held.count 5 == 1 &&
+  -- one request per peer per aggregate
+  (requestChunk (openTracking (aggregateIDOf sha256 9 3 (sampleHeader 0)) []) 1 4).requested == [(1, 4)] &&
+  (requestChunk (requestChunk (openTracking (aggregateIDOf sha256 9 3 (sampleHeader 0)) []) 1 4) 1 5).requested == [(1, 4)] &&
+  -- serve only held chunks
+  (serveChunk st 0).isSome && (serveChunk st 6).isNone &&
+  -- request deadline: the per-byte term folds in
+  requestDeadlineMs 0 == requestTimeoutMs &&
+  requestDeadlineMs 1 == requestTimeoutMs + 1
+
 private def specSuite : IO Unit := do
   check "S-1a: protobuf TopicSubscription roundtrip"
     (subscriptionCase (fixture 1 48) && subscriptionCase (fixture 2 96))
@@ -198,6 +217,8 @@ private def specSuite : IO Unit := do
       chunkingCase n (n % 11 + 1)))
   check "S-1d: tracking window and width checks"
     (trackingWindowEnd 900 == 902 && widthCase)
+  check "S-5: dissemination push/announce/request/serve"
+    disseminationCase
 
 /-- `waggle-tests` runs the S-1 suite, or dumps the QEMU fixture vectors
 with `waggle-tests --fixtures <path>`. -/
