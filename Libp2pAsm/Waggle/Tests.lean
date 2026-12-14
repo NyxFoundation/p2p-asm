@@ -176,6 +176,11 @@ private def specSuite : IO Unit := do
     (subscriptionCase (fixture 1 48) && subscriptionCase (fixture 2 96))
   check "S-1a: protobuf ObjectPieces roundtrip (all option combinations)"
     (piecesCase (fixture 3 48) (fixture 4 24) (fixture 5 300))
+  check "should accept non-minimal protobuf varints and reject uint32 overflow"
+    (decodeTopicSubscription [138, 128, 128, 128, 128, 128, 128, 128, 128, 0, 128, 0] ==
+        some { topicID := [] } &&
+      (decodeTopicSubscription [10, 128, 128, 128, 128, 16]).isNone &&
+      (decodeTopicSubscription [138, 128, 128, 128, 16, 0]).isNone)
   check "S-1a: protobuf rejects unknown, duplicated and malformed fields"
     (((decodeObjectPieces (field 2 (fixture 8 8) ++ field 2 (fixture 9 8))).isNone &&
       (decodeObjectPieces (field 2 (fixture 8 8) ++ field 5 (fixture 9 4))).isNone &&
