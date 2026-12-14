@@ -21,7 +21,7 @@ rev = "cd525d8fc678929393c6e09daa757f7d73d785ee"
 [[require]]
 name = "quic-asm"
 git = "https://github.com/NyxFoundation/quic-asm"
-rev = "7ad7cf416d411c32977dbb5788499b1ba1fc4000"
+rev = "cdf8a25c580ff0973e7eb68fe17e3b297fd57467"
 
 [[require]]
 name = "Kraken"
@@ -81,3 +81,7 @@ root = "Tests.Woof.SpecProbe"
 [[lean_exe]]
 name = "waggle-frame-probe"
 root = "Tests.Waggle.WireProbe"
+
+[[lean_exe]]
+name = "waggle-loopback-tests"
+root = "Tests.Waggle.Loopback"
