@@ -39,7 +39,7 @@ before copying a complete message and retains incomplete frames in QUIC's bounde
 receive buffer.
 
 This unit pins [quic-asm PR #5](https://github.com/NyxFoundation/quic-asm/pull/5)
-at `cdf8a25c580ff0973e7eb68fe17e3b297fd57467`. Integration exposed masked key-phase
+at `4703e430ec84b53b88e2485581d1fae4eb76f63f`. Integration exposed masked key-phase
 selection, cross-stream ACK release, overwritten ACK state, and ACK-only records
 starving stream retransmission. That dependency change includes independent
 regressions for each failure and keeps the reusable loopback module importable.
