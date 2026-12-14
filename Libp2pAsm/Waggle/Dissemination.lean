@@ -1,82 +1,80 @@
-import Std
-import Libp2pAsm.Waggle.Membership
-import Libp2pAsm.Waggle.Config
-import Libp2pAsm.Woof.Types
-
-/-! Waggle v1 dissemination state machine (EIP-8529 §Dissemination).
-After the first chunk of an aggregate arrives the node tracks the
-aggregate and runs four per-aggregate actions, all modeled as pure
-functions over a round-robin peer cursor:
-
-- `push`: each valid chunk is pushed to `pushPeers` subscribed peers.
-- `announce`: chunks known but not yet requested are announced.
-- `request`: missing chunks are requested within the per-peer budget.
-- `serve`: a request for a held chunk is answered with the chunk.
-
-The leaf values come from `Config.lean`; the skeleton records the
-outstanding requests and the push targets without the network calls. -/
+import Libp2pAsm.Waggle.Outbox
 
 namespace Libp2pAsm.Waggle
-
 open Libp2pAsm.Woof
 
-/-- Round-robin slice: the next `k` peers after the cursor, wrapping
-over `peers`; `peers` is assumed duplicate-free. -/
-def takeFrom (peers : List PeerId) (fromIdx k : Nat) : List PeerId :=
-  if peers.isEmpty then []
-  else (List.range k).map (fun i =>
-    peers.getD ((fromIdx + i) % peers.length) 0)
+private def pushChunk (n : Node) (id : AggregateID) (index : Nat) : Node := Id.run do
+  let some a := n.find id | return n
+  let sent := a.peers.filter fun p => p.sent.contains index
+  let queued := n.pending.filter fun o => o.message.id == id && o.kind == .push && o.index == some index
+  let budget := n.config.pushPeers - (sent.length + queued.length)
+  let peers := (peersSubscribedTo n.membership a.topic).filter fun peer =>
+    !(a.view peer).known.contains index && !queuedChunk n peer id index &&
+    (a.view peer).sent.length + ((pendingFor n peer id).filter (·.message.piece.isSome)).length <
+      n.config.maxPushChunksPerPeer
+  let peers := peers.mergeSort fun p q => (pendingFor n p id).length ≤ (pendingFor n q id).length
+  return (peers.take budget).foldl (fun node peer =>
+    match node.find id with | some state => queue node state peer .push (some index) | none => node) n
 
-/-- The request deadline for a chunk of `len` bytes:
-`requestTimeoutMs` plus the per-byte term (µs folded into ms). -/
-def requestDeadlineMs (len : Nat) : Nat :=
-  requestTimeoutMs + (requestTimeoutPerByteUs * len + 999) / 1000
+private def requestIndex (n : Node) (id : AggregateID) (index : Nat) : Node := Id.run do
+  let some a := n.find id | return n
+  if a.held.contains index || a.requests.any (·.index == index) then return n
+  let peers := (peersSubscribedTo n.membership a.topic).filter fun peer =>
+    (a.view peer).announced.contains index &&
+      (a.requests.filter (·.peer == peer)).length < n.config.maxRequestsPerPeer
+  let previous := (a.retryPeer.find? (·.1 == index)).map (·.2)
+  let preferred := peers.filter fun p => some p != previous
+  let some peer := (if preferred.isEmpty then peers else preferred).head? | return n
+  return queue n a peer .request (some index)
 
-/-- Per-aggregate dissemination record for one waggle topic. -/
-structure DisseminationState where
-  aggregate : AggregateID
-  peers : List PeerId
-  held : List Nat
-  requested : List (PeerId × Nat)
-  cursor : Nat
-  announcing : Bool
+private def requestMissing (n : Node) (a : AggregateState) : Node :=
+  let rarity := fun index => (a.peers.filter (fun p => p.announced.contains index)).length
+  let candidates := (List.range TOTAL_PROOF_CHUNKS).filter fun i =>
+    !a.held.contains i && rarity i > 0
+  let candidates := candidates.mergeSort fun i j => rarity i ≤ rarity j
+  candidates.foldl (fun node i => requestIndex node a.id i) n
 
-/-- Open tracking on the first chunk: the aggregate is remembered,
-chunk 0 is held and the push phase starts after `pushPhaseMs`. -/
-def openTracking (aggregate : AggregateID) (peers : List PeerId) :
-    DisseminationState :=
-  { aggregate, peers, held := [0]
-    requested := [], cursor := 0, announcing := false }
+def scheduleAggregate (n : Node) (id : AggregateID) : Node := Id.run do
+  let some a := n.find id | return n
+  if a.invalid then return n
+  let push := a.originator || (a.firstChunkAt.any fun first => n.nowUs < first+n.config.pushPhaseUs)
+  let n := if push then a.held.foldl (fun node i => pushChunk node id i) n else n
+  let some a := n.find id | return n
+  let n := if !a.held.isEmpty && n.nowUs ≥ a.changedAt+n.config.announceIntervalUs then
+    (peersSubscribedTo n.membership a.topic).foldl (fun node peer =>
+      if (a.view peer).lastTold == a.held ||
+          (pendingFor node peer id).any (fun out => out.message.metadata.isSome) then node
+      else queue node a peer .announce) n else n
+  let some a := n.find id | return n
+  if a.processed || n.nowUs < a.startedAt+n.config.requestDelayUs then return n
+  return requestMissing n a
 
-/-- Push targets for a valid chunk: the next `pushPeers` peers after
-the cursor, advancing the cursor past them. -/
-def pushTargets (st : DisseminationState) : List PeerId :=
-  takeFrom st.peers st.cursor pushPeers
+def serveRequests (n : Node) (a : AggregateState) (peer : PeerId) (indices : List Nat) : Node :=
+  indices.foldl (fun node index =>
+    let pending := (pendingFor node peer a.id).filter (·.kind == .serve)
+    if pending.length ≥ n.config.maxRequestsPerPeer || a.invalid ||
+        !a.held.contains index || (a.view peer).sent.contains index ||
+        queuedChunk node peer a.id index then node
+    else match node.find a.id with
+      | some state => queue node state peer .serve (some index)
+      | none => node) n
 
-/-- Receive a valid chunk of the aggregate: record it as held and
-return the state advanced past the push peers. -/
-def receiveChunk (st : DisseminationState) (idx : Nat) : DisseminationState :=
-  { st with
-      held := if st.held.contains idx then st.held else idx :: st.held
-      cursor := st.cursor + pushPeers }
+def schedule (n : Node) : Node :=
+  n.tracked.foldl (fun node a => scheduleAggregate node a.id) n
 
-/-- Request a missing chunk from `peer` if the peer has no outstanding
-request yet (one request per peer per aggregate). -/
-def requestChunk (st : DisseminationState) (peer : PeerId) (idx : Nat) :
-    DisseminationState :=
-  { st with requested :=
-      if st.requested.any (fun (p, _) => p == peer) then st.requested
-      else st.requested ++ [(peer, idx)] }
+private def expireRequests (now : Nat) (a : AggregateState) : AggregateState :=
+  let expired := a.requests.filter fun r => r.deadline.any (now ≥ ·)
+  let retry := expired.foldl (fun rows r =>
+    (r.index, r.peer) :: rows.filter (·.1 != r.index)) a.retryPeer
+  {a with requests := a.requests.filter (fun r => !r.deadline.any (now ≥ ·)), retryPeer := retry}
 
-/-- Whether the request for `idx` from `peer` timed out at `nowMs`. -/
-def requestTimedOut (deadlineOf : Nat → Nat) (nowMs : Nat)
-    (peer : PeerId) (idx : Nat) (reqs : List (PeerId × Nat)) : Bool :=
-  reqs.any (fun (p, _) => p == peer) ∧ reqs.isEmpty = false ∧
-    nowMs ≥ deadlineOf (idx * 1)
-
-/-- Serve a request for chunk `idx`: the chunk is sent when held,
-otherwise nothing (the requester falls back to its own timer). -/
-def serveChunk (st : DisseminationState) (idx : Nat) : Option Nat :=
-  if st.held.contains idx then some idx else none
+def advance (n : Node) (nowUs : Nat) : Except Error Node := do
+  if nowUs < n.nowUs || nowUs ≥ 2^64 then throw .clock
+  let tracked := (n.tracked.filter (fun a => nowUs ≤ expiresAt n.config a.id)).map (expireRequests nowUs)
+  let n := {n with nowUs, tracked}
+  let pending := n.pending.filter fun out =>
+    (n.find out.message.id).any fun a => !a.invalid &&
+      (out.kind != .request || !out.index.any a.held.contains)
+  return schedule {n with pending}
 
 end Libp2pAsm.Waggle

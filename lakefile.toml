@@ -11,7 +11,7 @@ rev = "f8be877a3018dd4338589a00f41d76d1b36a1876"
 [[require]]
 name = "codec-asm"
 git = "https://github.com/NyxFoundation/codec-asm"
-rev = "6f6ca3a505e970926cb12ac6b387b20e806435f7"
+rev = "3b058d15a9cb15b9f51b27321f6fb30008b021f6"
 
 [[require]]
 name = "crypto-asm"
@@ -40,6 +40,12 @@ roots = ["Libp2pAsm.Waggle.Types", "Libp2pAsm.Woof.Types"]
 globs = ["Libp2pAsm.Waggle.*", "Libp2pAsm.Woof.*"]
 
 [[lean_lib]]
+name = "WaggleAsm"
+srcDir = "asm/rv64"
+roots = ["Libp2pAsm.Asm.Waggle.Wire"]
+globs = ["Libp2pAsm.Asm.Waggle.*", "Libp2pAsm.Asm.Woof.*"]
+
+[[lean_lib]]
 name = "Tests"
 
 [[lean_exe]]
@@ -59,3 +65,19 @@ root = "Tests.KrakenSmoke"
 name = "waggle-tests"
 srcDir = "."
 root = "Libp2pAsm.Waggle.Tests"
+
+[[lean_exe]]
+name = "waggle-wire-probe"
+root = "Tests.Waggle.Probe"
+
+[[lean_exe]]
+name = "woof-wire-probe"
+root = "Tests.Woof.Probe"
+
+[[lean_exe]]
+name = "woof-spec-probe"
+root = "Tests.Woof.SpecProbe"
+
+[[lean_exe]]
+name = "waggle-frame-probe"
+root = "Tests.Waggle.WireProbe"

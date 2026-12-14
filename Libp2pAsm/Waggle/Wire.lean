@@ -1,5 +1,6 @@
 import Std
 import Libp2pAsm.Waggle.Types
+import CodecAsm.Spec.Codec.ProtobufVarint
 
 /-! Waggle v1 protobuf wire format (libp2p/specs #732 draft):
 
@@ -28,17 +29,12 @@ def putVarint (n : Nat) (acc : List UInt8) : List UInt8 :=
   if n < 128 then acc ++ [UInt8.ofNat n]
   else putVarint (n / 128) (acc ++ [UInt8.ofNat (128 + n % 128)])
 
-/-- LEB128 varint, at most 5 bytes (uint32). -/
-private def getVarintFuel : Nat → List UInt8 → Option (Nat × List UInt8)
-  | 0, _ => none
-  | _ + 1, [] => none
-  | fuel + 1, b :: rest =>
-    if b.toNat < 128 then some (b.toNat, rest)
-    else (getVarintFuel fuel rest).map (fun (value, rest2) =>
-      (b.toNat % 128 + 128 * value, rest2))
-
+/-- A uint32 value in a protobuf varint, including non-minimal encodings. -/
 def getVarint (bytes : List UInt8) : Option (Nat × List UInt8) :=
-  getVarintFuel 5 bytes
+  match CodecAsm.Spec.Codec.ProtobufVarint.decode bytes with
+  | .ok result =>
+    if result.value < 2^32 then some (result.value, bytes.drop result.consumed) else none
+  | .error _ => none
 
 -- Field framing -------------------------------------------------------------
 

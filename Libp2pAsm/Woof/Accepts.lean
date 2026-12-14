@@ -1,57 +1,73 @@
-import Libp2pAsm.Woof.Types
-import Libp2pAsm.Woof.Constants
-
-/-! WOOF v1 validation rules (EIP-8529 §Validation): the checks a node
-performs on each waggle message before using or forwarding any of its
-content. `Reject` drops and optionally penalizes the sender; `Ignore`
-drops silently; `None` accepts. -/
+import Libp2pAsm.Waggle.State
 
 namespace Libp2pAsm.Woof
+open Libp2pAsm.Waggle
 
-open Std
+inductive Verdict where
+  | accept | ignore | reject
+  deriving BEq, DecidableEq, Repr
 
-/-- The node's verdict on a received waggle message. -/
-inductive Verdict
-  | accept
-  | ignore
-  | reject
+/-- Required consensus integration points, not default acceptance stubs. -/
+structure Consensus where
+  topicOfSlot : Nat → TopicID
+  eligible : Nat → Nat → Nat → Bool
+  committeeSize : Nat → Nat → Option Nat
+  signatureValid : SignedAggregateHeader → Bool
+  proofValid : SignedAggregateHeader → List UInt8 → Bool
 
-deriving Repr, DecidableEq
+def idInWindow (cfg : Config) (nowUs : Nat) (id : AggregateID) : Bool :=
+  id.slot * cfg.slotUs ≤ nowUs + cfg.clockDisparityUs && nowUs ≤ expiresAt cfg id
 
-/-- The per-aggregate tracking state the node keeps. -/
-structure AggregateState where
-  id : AggregateID
-  header : Option SignedAggregateHeader := none
-  chunks : Option (List (List UInt8)) := none
+def validateID (consensus : Consensus) (node : Node) (topic : TopicID)
+    (id : AggregateID) : Except Verdict Unit := do
+  if !(encodeAggregateID id).isOk then throw .reject
+  if !idInWindow node.config node.nowUs id then throw .ignore
+  if topic != consensus.topicOfSlot id.slot then throw .ignore
+  if !(List.range MAX_COMMITTEES_PER_SLOT_PQ).any (consensus.eligible id.slot id.aggregatorIndex) then
+    throw .reject
+  if node.tracked.any (fun a => sameProducer a.id id && a.id != id && a.header.isSome) then
+    throw .ignore
+  pure ()
 
-/-- Validation context: the current slot (from the beacon clock), the
-latest fork digest's topic bytes and the node's known peer. -/
-structure ValidationContext where
-  nowSlot : Nat
-  clockDisparityMs : Nat
-  peer : Nat
+def validateHeader (consensus : Consensus) (cfg : Config) (id : AggregateID)
+    (header : SignedAggregateHeader) : Except Verdict Unit := do
+  if !(encodeSignedAggregateHeader header).isOk then throw .reject
+  let h := header.message
+  let .ok root := headerRootOf h | throw .reject
+  if root != id.headerRoot || h.aggregate.data.slot != id.slot ||
+      h.aggregatorIndex != id.aggregatorIndex then throw .reject
+  let committees := indices h.aggregate.committeeBits
+  let [committee] := committees | throw .reject
+  let some size := consensus.committeeSize id.slot committee | throw .reject
+  if h.aggregate.data.index > 1 || committee ≥ MAX_COMMITTEES_PER_SLOT_PQ ||
+      h.aggregate.data.targetEpoch != id.slot / cfg.slotsPerEpoch ||
+      h.aggregate.aggregationBits.length != size || !h.aggregate.aggregationBits.any (· == true) then
+    throw .reject
+  if !consensus.eligible id.slot h.aggregatorIndex committee || !consensus.signatureValid header then
+    throw .reject
+  pure ()
 
-/-! The checks run in the order of the EIP-8529 §Validation list; the
-first failing check decides the verdict. -/
+def validatePiece (consensus : Consensus) (cfg : Config) (a : AggregateState)
+    (peer : PeerId) (piece : AggregatePiece) : Except Verdict SignedAggregateHeader := do
+  let header ← match a.header with
+    | some h => pure h
+    | none => do
+      let some h := piece.signedHeader | throw .ignore
+      validateHeader consensus cfg a.id h
+      pure h
+  let chunk := piece.chunk
+  if chunk.index ≥ TOTAL_PROOF_CHUNKS || (a.view peer).received.contains chunk.index then throw .reject
+  if !verifyChunkInclusionProof chunk.chunk chunk.branch chunk.index header.message.proofChunksRoot then
+    throw .reject
+  return header
 
-/-- The message's AggregateID is from the current or a recent slot. -/
-def MAXIMUM_GOSSIP_CLOCK_DISPARITY_MS : Nat := 500
+def validateMetadata (view : PeerView) (m : ProofChunkMetadata) :
+    Except Verdict Unit := do
+  let advertised := indices m.haveBits
+  let request := indices m.requestBits
+  if !(view.announced.all advertised.contains) then throw .reject
+  if request.any (fun i => advertised.contains i || view.received.contains i) then
+    throw .reject
+  pure ()
 
-def idInWindow (ctx : ValidationContext) (id : AggregateID) : Bool :=
-  let endSlot := id.slot + MIN_ATTESTATION_INCLUSION_DELAY_PQ
-  id.slot ≤ ctx.nowSlot ∧
-    (endSlot * 12 * 1000 * 1000 * 1000) - (ctx.nowSlot * 12 * 1000 * 1000 * 1000)
-      ≤ MAXIMUM_GOSSIP_CLOCK_DISPARITY_MS
-
-/-- The size and framing checks: the `pieces` (if present) is snappy-
-compressed bytes within the EIP-8529 wire bounds for the object. -/
-def wellFormed (block : List UInt8) : Bool :=
-  block.length > 0 ∧ block.length ≤ 1048576
-
-/-- The node's per-slot, per-aggregator aggregate tracking: it holds the
-header of at most one aggregate per (slot, aggregator_index). -/
-def alreadyTracked
-    (tracked : List AggregateState) (id : AggregateID) : Bool :=
-  tracked.any (fun s =>
-    s.id.slot == id.slot ∧ s.id.aggregatorIndex == id.aggregatorIndex)
 end Libp2pAsm.Woof

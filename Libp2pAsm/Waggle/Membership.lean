@@ -1,38 +1,55 @@
+import Libp2pAsm.Waggle.Config
 import Libp2pAsm.Waggle.Types
 
-/-! Waggle topic membership: one stream per topic (spec §Topic Membership).
-A peer opens a dedicated outbound stream per topic to subscribe and closes
-it to unsubscribe; connected peers update their per-topic view on both
-transitions. -/
-
 namespace Libp2pAsm.Waggle
-
-/-- A connected peer's id (a placeholder handle the runtime adapter owns). -/
 abbrev PeerId := Nat
+abbrev StreamId := Nat
 
-/-- A topic id = the fork digest + the EIP-8529 topic suffix bytes (opaque). -/
-abbrev TopicId := List UInt8
+inductive Error where
+  | capacity | disconnected | duplicate | topic | stream | stale | clock | malformed
+  deriving BEq, DecidableEq, Repr
 
-/-- The waggle node's membership state for one fork digest. -/
+structure Subscription where
+  peer : PeerId
+  stream : StreamId
+  topic : TopicID
+  deriving BEq, DecidableEq
+
 structure MembershipState where
-  subscribed : List (PeerId × TopicId)
+  connected : List PeerId := []
+  subscriptions : List Subscription := []
+  deriving BEq, DecidableEq
 
-/-- Subscribe a peer to a topic (the peer opened a topic stream). -/
-def subscribe (m : MembershipState) (peer : PeerId) (topic : TopicId) : MembershipState :=
-  { m with subscribed := (peer, topic) :: m.subscribed }
+def connect (cfg : Config) (m : MembershipState) (peer : PeerId) :
+    Except Error MembershipState := do
+  if peer ≥ 2^64 then throw .malformed
+  if m.connected.contains peer then return m
+  if m.connected.length ≥ cfg.maxPeers then throw .capacity
+  return {m with connected := m.connected ++ [peer]}
 
-/-- Unsubscribe a peer from a topic (the peer closed the topic stream). -/
-def unsubscribe (m : MembershipState) (peer : PeerId) (topic : TopicId) : MembershipState :=
-  { m with subscribed :=
-      m.subscribed.filter (fun (p, t) => p ≠ peer ∨ t ≠ topic) }
+def subscribe (cfg : Config) (m : MembershipState) (peer : PeerId)
+    (stream : StreamId) (topic : TopicID) : Except Error MembershipState := do
+  if !m.connected.contains peer then throw .disconnected
+  if stream ≥ 2^64 then throw .stream
+  if topic.isEmpty || topic.length > cfg.maxTopicBytes then throw .topic
+  if m.subscriptions.any (fun s => s.peer == peer && (s.stream == stream || s.topic == topic)) then
+    throw .duplicate
+  if m.subscriptions.length ≥ cfg.maxStreams then throw .capacity
+  return {m with subscriptions := m.subscriptions ++ [⟨peer, stream, topic⟩]}
 
-/-- The peers subscribed to a topic. -/
-def peersSubscribedTo (m : MembershipState) (topic : TopicId) : List PeerId :=
-  (m.subscribed.foldr (fun (p, t) acc =>
-    if t == topic then p :: acc else acc) []).eraseDups
+def closeStream (m : MembershipState) (peer : PeerId) (stream : StreamId) : MembershipState :=
+  {m with subscriptions := m.subscriptions.filter fun s => s.peer != peer || s.stream != stream}
 
-/-- Whether the peer is subscribed to the topic. -/
-def isSubscribed (m : MembershipState) (peer : PeerId) (topic : TopicId) : Bool :=
-  m.subscribed.any (fun (p, t) => p == peer ∧ t == topic)
+def disconnect (m : MembershipState) (peer : PeerId) : MembershipState :=
+  {connected := m.connected.filter (· != peer),
+   subscriptions := m.subscriptions.filter (·.peer != peer)}
 
+def peersSubscribedTo (m : MembershipState) (topic : TopicID) : List PeerId :=
+  (m.subscriptions.filter (·.topic == topic)).map (·.peer)
+
+def topicStream (m : MembershipState) (peer : PeerId) (topic : TopicID) : Option StreamId :=
+  (m.subscriptions.find? fun s => s.peer == peer && s.topic == topic).map (·.stream)
+
+def streamTopic (m : MembershipState) (peer : PeerId) (stream : StreamId) : Option TopicID :=
+  (m.subscriptions.find? fun s => s.peer == peer && s.stream == stream).map (·.topic)
 end Libp2pAsm.Waggle
