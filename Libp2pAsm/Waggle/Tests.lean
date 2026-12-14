@@ -162,7 +162,8 @@ def fixtures : String :=
   let pieceWithout := samplePiece 1 false
   let header := sampleSignedHeader 2
   let id : AggregateID := ⟨424242, 77, (headerRootOf header.message).toOption.get!⟩
-  "{\"subscription\": \"" ++ hex (encodeTopicSubscription sub) ++ "\",\n" ++
+  "{\"protocol_id\": \"" ++ hex protocolId ++ "\",\n" ++
+  "\"subscription\": \"" ++ hex (encodeTopicSubscription sub) ++ "\",\n" ++
   "\"subscription_topic\": \"" ++ hex sub.topicID ++ "\",\n" ++
   "\"pieces\": \"" ++ hex (encodeObjectPieces pieces) ++ "\",\n" ++
   "\"pieces_object\": \"" ++ hex pieces.objectID ++ "\",\n" ++
@@ -184,6 +185,8 @@ def fixtures : String :=
 -- Suite ----------------------------------------------------------------------
 
 private def specSuite : IO Unit := do
+  check "should use the protocol ID from libp2p/specs#732 at 9328b68"
+    (protocolId == "/waggle/1.0".toUTF8.data.toList)
   check "S-1a: protobuf TopicSubscription roundtrip"
     (subscriptionCase (fixture 1 48) && subscriptionCase (fixture 2 96))
   check "S-1a: protobuf ObjectPieces roundtrip (all option combinations)"
