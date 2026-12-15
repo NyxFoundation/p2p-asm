@@ -1,0 +1,77 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: true
+          test: true
+      - name: Record resolved dependency pins
+        run: |
+          git -C .lake/packages/codec-asm rev-parse HEAD
+          git -C .lake/packages/quic-asm rev-parse HEAD
+      - name: Build feature targets
+        run: lake build Waggle WaggleAsm waggle-loopback-tests
+      - name: Test Waggle and WOOF specifications
+        run: lake exe waggle-tests
+      - name: Check generated fixtures
+        run: |
+          lake exe waggle-tests --fixtures "$RUNNER_TEMP/waggle-fixtures.json"
+          cmp tests/waggle-s1-fixtures.json "$RUNNER_TEMP/waggle-fixtures.json"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tests/waggle/go/go.mod
+          cache-dependency-path: |
+            tests/**/go.sum
+            .lake/packages/codec-asm/tests/native/go-snappy/go.sum
+      - name: Install native test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y python3 qemu-user binutils-riscv64-unknown-elf
+      # Run full, unfiltered RV64 cases with Go oracles and both QEMU encodings.
+      # Only the native suites listed below run; other native, kernel/interop and
+      # dependency crypto/QUIC suites remain separate. No socket-based negotiation
+      # or production XMSS/leanVM integration is exercised by this workflow.
+      - name: Test existing native arithmetic
+        run: python3 tests/native/check.py
+      - name: Test pinned Snappy leaves
+        working-directory: .lake/packages/codec-asm
+        run: python3 tests/native/snappy.py
+      - name: Test Waggle protobuf leaves
+        run: python3 tests/waggle/check.py
+      - name: Test WOOF SSZ leaves
+        run: python3 tests/woof/check.py
+      - name: Test WOOF proof operations including the 1 MiB root
+        run: python3 tests/woof/merkle.py
+      - name: Test composed framing against Go oracles and QEMU
+        run: python3 tests/waggle/framing.py
+      # Connection/state transitions run as compiled Lean; QEMU replays the actual
+      # clean/lossy exchange through protobuf, Snappy, SSZ and proof leaves.
+      - name: Test clean and lossy QUIC loopback with native replay
+        run: python3 tests/waggle/loopback.py
+      - name: Upload native reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-reports
+          include-hidden-files: true
+          if-no-files-found: error
+          path: |
+            .lake/build/native/waggle/report.json
+            .lake/build/native/woof/report.json
+            .lake/build/native/woof/merkle-report.json
+            .lake/build/native/waggle-framing/report.json
+            .lake/build/native/waggle-loopback/report.json
+            .lake/build/native/waggle-loopback/trace.json
+            .lake/packages/codec-asm/.lake/build/native/snappy/report.json

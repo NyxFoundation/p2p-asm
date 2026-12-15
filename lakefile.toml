@@ -1,5 +1,7 @@
 name = "libp2p-asm"
 version = "0.1.0"
+# Lake test resolves Lean names, so escape the hyphenated executable name.
+testDriver = "«libp2p-asm-tests»"
 
 defaultTargets = ["Libp2pAsm", "libp2p-asm-tests", "libp2p-asm-codegen", "Tests.Axioms"]
 
