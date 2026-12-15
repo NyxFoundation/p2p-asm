@@ -1,5 +1,7 @@
 name = "libp2p-asm"
 version = "0.1.0"
+# Lake test resolves Lean names, so escape the hyphenated executable name.
+testDriver = "«libp2p-asm-tests»"
 
 defaultTargets = ["Libp2pAsm", "libp2p-asm-tests", "libp2p-asm-codegen", "Tests.Axioms"]
 
@@ -21,7 +23,7 @@ rev = "cd525d8fc678929393c6e09daa757f7d73d785ee"
 [[require]]
 name = "quic-asm"
 git = "https://github.com/NyxFoundation/quic-asm"
-rev = "7ad7cf416d411c32977dbb5788499b1ba1fc4000"
+rev = "4703e430ec84b53b88e2485581d1fae4eb76f63f"
 
 [[require]]
 name = "Kraken"
