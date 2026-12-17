@@ -1,23 +1,28 @@
 import Std
 import Libp2pAsm.Woof.Constants
 
-/-! WOOF v1 wire types (EIP-8529). The skeleton types from the Stage-C
-commit are aligned with the EIP field layout. `header_root` names the
-`hash_tree_root` slot of an `AggregateHeader`; the in-repo commitment
-convention (SHA-256 over the SSZ serialization) lives in `Ssz.lean` and
-is the single place to swap in the full progressive merkleization during
-the proof phase. -/
+/-! WOOF v1 containers (EIP-8529); SSZ layouts and Merkle roots are checked
+against the pinned generic Go SSZ oracle. -/
 
 namespace Libp2pAsm.Woof
 
 abbrev Slot := Nat
 abbrev Root := List UInt8
 
-/-- Attestation of the PQ fork, without its inactive signature position.
-`data` holds the `AttestationData` commitment (in-repo convention). -/
+structure AttestationData where
+  slot : Nat
+  index : Nat
+  beaconBlockRoot : Root
+  sourceEpoch : Nat
+  sourceRoot : Root
+  targetEpoch : Nat
+  targetRoot : Root
+  deriving BEq, DecidableEq
+
+/-- Progressive fields 0, 1 and 3; signature position 2 stays inactive. -/
 structure Attestation where
   aggregationBits : List Bool
-  data : Root
+  data : AttestationData
   committeeBits : List Bool
   deriving BEq, DecidableEq
 

@@ -51,6 +51,10 @@ jobs:
         run: python3 tests/native/snappy.py
       - name: Test Waggle protobuf leaves
         run: python3 tests/waggle/check.py
+      - name: Test WOOF SSZ leaves
+        run: python3 tests/woof/check.py
+      - name: Test WOOF proof operations including the 1 MiB root
+        run: python3 tests/woof/merkle.py
       - name: Upload native reports
         uses: actions/upload-artifact@v4
         with:
@@ -59,4 +63,6 @@ jobs:
           if-no-files-found: error
           path: |
             .lake/build/native/waggle/report.json
+            .lake/build/native/woof/report.json
+            .lake/build/native/woof/merkle-report.json
             .lake/packages/codec-asm/.lake/build/native/snappy/report.json
