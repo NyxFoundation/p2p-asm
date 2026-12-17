@@ -55,6 +55,8 @@ jobs:
         run: python3 tests/woof/check.py
       - name: Test WOOF proof operations including the 1 MiB root
         run: python3 tests/woof/merkle.py
+      - name: Test composed framing against Go oracles and QEMU
+        run: python3 tests/waggle/framing.py
       - name: Upload native reports
         uses: actions/upload-artifact@v4
         with:
@@ -65,4 +67,5 @@ jobs:
             .lake/build/native/waggle/report.json
             .lake/build/native/woof/report.json
             .lake/build/native/woof/merkle-report.json
+            .lake/build/native/waggle-framing/report.json
             .lake/packages/codec-asm/.lake/build/native/snappy/report.json

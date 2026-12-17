@@ -1,7 +1,7 @@
 import Std
 
-/-! Waggle v1 transport types (libp2p/specs #732 draft). Skeleton only:
-no theorem proofs, structures and wire-shape definitions per the family plan. -/
+/-! Waggle v1 transport types (libp2p/specs #732 draft). Opaque application fields and protobuf containers; membership is defined
+in Membership.lean. No theorem claims. -/
 
 namespace Libp2pAsm.Waggle
 
@@ -25,13 +25,12 @@ structure ObjectPieces where
   pieces : Option Pieces := none
   deriving BEq, DecidableEq
 
-/-- Subscription state of one connected peer on the fork-digest topic set. -/
-structure PeerSubscription where
-  peer : Nat
-  topics : List TopicID
-
-@[reducible]
-def forkTopic (forkDigest : List UInt8) : TopicID :=
-  forkDigest  -- skeleton: topic id derivation is the caller's contract
+/-- EIP-8529 topic, with the four-byte fork digest rendered as lowercase hex. -/
+def forkTopic (forkDigest : List UInt8) : Option TopicID := do
+  if forkDigest.length != 4 then none else
+  let digits := "0123456789abcdef".toList.toArray
+  let hex := String.ofList (forkDigest.flatMap fun b =>
+    [digits[b.toNat / 16]!, digits[b.toNat % 16]!])
+  some (s!"/eth2/{hex}/beacon_aggregate_and_proof/ssz_snappy".toUTF8.data.toList)
 
 end Libp2pAsm.Waggle

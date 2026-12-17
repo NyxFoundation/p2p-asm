@@ -1,4 +1,5 @@
 import Std
+import Tests.Waggle.State
 import Libp2pAsm.Waggle.Types
 import Libp2pAsm.Waggle.Wire
 import Libp2pAsm.Woof.Types
@@ -231,6 +232,7 @@ with `waggle-tests --fixtures <path>`. -/
 private def runSuite : IO UInt32 := do
   try
     specSuite
+    Tests.Waggle.State.run
     return 0
   catch err =>
     IO.eprintln s!"{err}"

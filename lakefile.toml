@@ -79,3 +79,7 @@ root = "Tests.Woof.Probe"
 [[lean_exe]]
 name = "woof-spec-probe"
 root = "Tests.Woof.SpecProbe"
+
+[[lean_exe]]
+name = "waggle-frame-probe"
+root = "Tests.Waggle.WireProbe"
