@@ -83,3 +83,7 @@ root = "Tests.Woof.SpecProbe"
 [[lean_exe]]
 name = "waggle-frame-probe"
 root = "Tests.Waggle.WireProbe"
+
+[[lean_exe]]
+name = "waggle-loopback-tests"
+root = "Tests.Waggle.Loopback"

@@ -359,7 +359,7 @@ p2p-asm）の README は `NyxFoundation/verity@<sha>/docs/asm-standard/ARCHITECT
 
 ### 7.1 waggle v1 / WOOF v1（定義のみ・証明は別フェーズ）
 
-- waggle（トピック購読 = 専用 stream `/waggle/1.0`、libp2p/specs#732 @9328b68 に一致）、
+- waggle（トピック購読 = 専用 stream `/waggle/1.0`、libp2p/specs#732 @9328b68 に一致、
   `TopicSubscription`/`ObjectPieces` ワイヤ、fork digest 単位の subscribe 切替）と
   WOOF（`SignedAggregateHeader`/`AggregateID`/`AggregatePiece`/`ProofChunkMetadata`、
   64 チャンク分割・包含証明 depth 6・tracking window・Push/Announce/Request/Serve）を
