@@ -1,5 +1,7 @@
 name = "libp2p-asm"
 version = "0.1.0"
+# Lake test resolves Lean names, so escape the hyphenated executable name.
+testDriver = "«libp2p-asm-tests»"
 
 defaultTargets = ["Libp2pAsm", "libp2p-asm-tests", "libp2p-asm-codegen", "Tests.Axioms"]
 
@@ -11,7 +13,7 @@ rev = "f8be877a3018dd4338589a00f41d76d1b36a1876"
 [[require]]
 name = "codec-asm"
 git = "https://github.com/NyxFoundation/codec-asm"
-rev = "6f6ca3a505e970926cb12ac6b387b20e806435f7"
+rev = "60bbd9a3fc2943774c654fd00e481e5b284c2387"
 
 [[require]]
 name = "crypto-asm"
@@ -21,7 +23,7 @@ rev = "cd525d8fc678929393c6e09daa757f7d73d785ee"
 [[require]]
 name = "quic-asm"
 git = "https://github.com/NyxFoundation/quic-asm"
-rev = "7ad7cf416d411c32977dbb5788499b1ba1fc4000"
+rev = "4703e430ec84b53b88e2485581d1fae4eb76f63f"
 
 [[require]]
 name = "Kraken"
@@ -38,6 +40,12 @@ name = "Waggle"
 srcDir = "."
 roots = ["Libp2pAsm.Waggle.Types", "Libp2pAsm.Woof.Types"]
 globs = ["Libp2pAsm.Waggle.*", "Libp2pAsm.Woof.*"]
+
+[[lean_lib]]
+name = "WaggleAsm"
+srcDir = "asm/rv64"
+roots = ["Libp2pAsm.Asm.Waggle.Wire"]
+globs = ["Libp2pAsm.Asm.Waggle.*"]
 
 [[lean_lib]]
 name = "Tests"
@@ -59,3 +67,7 @@ root = "Tests.KrakenSmoke"
 name = "waggle-tests"
 srcDir = "."
 root = "Libp2pAsm.Waggle.Tests"
+
+[[lean_exe]]
+name = "waggle-wire-probe"
+root = "Tests.Waggle.Probe"
