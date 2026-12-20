@@ -25,7 +25,7 @@ type AggregateHeader struct {
 }
 type SignedAggregateHeader struct {
 	Message   AggregateHeader
-	Signature [2404]byte
+	Signature [2264]byte
 }
 type AggregateID struct {
 	Slot            uint64

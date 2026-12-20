@@ -1,6 +1,6 @@
 ---
 title: WOOF SSZ and proof leaves
-last_updated: 2026-12-15
+last_updated: 2026-12-20
 tags:
   - woof
   - rv64
@@ -14,11 +14,66 @@ S-4 implements the EIP-8529 WOOF containers and proof operations as RV64IM
 leaves. The optional `Waggle` and `WaggleAsm` targets remain separate from
 the default library. There are no new theorem claims.
 
-The wire source is [EIP-8529 at 2d8a596](https://github.com/kamilsa/EIPs/blob/2d8a59636040eec42fc417f58a6c55fddbb81d02/EIPS/eip-8529.md).
-The provisional PQ values remain XMSS signatures of 2,404 bytes, 64 proof
-chunks, a 1 MiB proof limit, and 16 committees. The 32,768-bit aggregation
-limit yields the draft's 6,683-byte signed-header and 23,276-byte piece
-bounds. A 2,048-bit header occupies 2,843 bytes.
+The wire layout source is [EIP-8529 at 2d8a596](https://github.com/ethereum/EIPs/blob/2d8a59636040eec42fc417f58a6c55fddbb81d02/EIPS/eip-8529.md).
+PQ sizes follow [consensus-specs at 4aa9b2e5](https://github.com/ethereum/consensus-specs/blob/4aa9b2e5dcb4062f6314ec48a780c80ff5673287/specs/_features/pq/beacon-chain.md),
+the tentative target in the [pq-devnet-5 notes](https://notes.ethereum.org/@ethpandaops/pq-devnet-5):
+leanVM bindings-v0.24.0 (`8b49ee6b`), single-layer leanXMSS at 160 bits.
+The owner-approved target uses 2,264-byte signatures. The pinned EIP still
+specifies 2,404 bytes, 6,683-byte headers and 23,276-byte pieces; this is an
+intentional divergence, not a claim that the EIP was updated. Old signature
+widths and offsets are rejected.
+
+## Size derivation and specification audit
+
+The EIP's formulas with the target PQ size give:
+
+| Container or bound | SSZ calculation | Bytes |
+| --- | --- | ---: |
+| Aggregation bitlist | `32768 / 8 + 1` (terminator) | 4,097 |
+| Attestation | `4 + 128 + 2 + 4097` | 4,231 |
+| SignedAggregateAndProof | `4 + 2264 + (8 + 4 + 4) + 4231 + 1048576` | 1,055,091 |
+| SignedAggregateHeader | `1055091 - (1048576 + 4) + 32` | 6,543 |
+| ProofChunk | `1 + 4 + 6 * 32 + 16384` | 16,581 |
+| AggregatePiece with header | `8 + 4 + 6543 + 16581` | 23,136 |
+| Snappy worst case | `32 + 23136 + floor(23136 / 6)` | 27,024 |
+| Waggle frame including prefix | `27024 + 1024` | 28,048 |
+
+The piece's first 8 bytes are two container offsets; the next 4 bytes are
+the occupied variable-element list's offset. With 2,048 aggregation bits,
+the bitlist is 257 bytes and the signed header is `4 + 2264 + 44 + 134 + 257 = 2703` bytes.
+The signed-message offset is 2,268; a headed piece's chunk begins at
+`8 + 4 + 2268 + 44 + 134 + bitlist_bytes = 2458 + bitlist_bytes`.
+
+Compared the prior `pq@2f2bf712` pin and the target beacon-chain specification,
+and checked the target [validator containers](https://github.com/ethereum/consensus-specs/blob/4aa9b2e5dcb4062f6314ec48a780c80ff5673287/specs/_features/pq/validator.md)
+and [mainnet preset](https://github.com/ethereum/consensus-specs/blob/4aa9b2e5dcb4062f6314ec48a780c80ff5673287/presets/mainnet/phase0.yaml).
+No further WOOF wire changes are required: Attestation still has progressive
+fields 0, 1 and 3, AttestationData is 128 bytes, CommitteeBits has 16 bits,
+and AggregateAndProof retains index/aggregate/proof with no selection proof.
+The target explicitly bounds AggregationBits by `2048 * 16 = 32768`, matching
+our existing cap. The proof cap remains 1 MiB; the pinned EIP still defines
+64 chunks, depth 6, and a 16,384-byte maximum chunk. SSZ roots and inclusion
+branch nodes remain 32 bytes, AggregateID 48 bytes, and metadata 16 bytes.
+
+The target also changes XMSSPubkey and VRFRoot to 40 bytes and pads the
+32-byte SSZ signing root with 8 zero bytes before XMSS signing/verification.
+This repository's WOOF layer serializes neither public keys nor VRF roots
+and does not compute the consensus signing root. `Consensus.signatureValid`
+and `Consensus.proofValid` receive the header and delegate those operations
+to the caller; adapters must implement the target's 40-byte contract.
+No key/root field or cryptographic implementation needs updating here.
+
+The size dependency audit covers `Woof.Constants`, SSZ codecs, framing caps,
+RV64 `Woof.Schema` and the piece split offset in `Woof.Ssz`, Lean fixtures
+and boundary tests, Python fixture offsets and truncation locations, and the
+independent Go SSZ oracle's fixed signature array and size policy. The
+152-byte borrowed-span descriptor is unchanged: its spans reference the
+shorter signature without changing the number of fields. Differential output
+capacities derive from serialized lengths. Composed framing and loopback
+harnesses use these same updated fixture generators. The committed S-1 JSON
+must byte-match a fresh `lake exe waggle-tests --fixtures <path>` export.
+
+## Layout and commitments
 
 The Lean codec replaces S-1's commitment-only AttestationData with the real
 128-byte container. Progressive bitlists have a terminal bit; an occupied

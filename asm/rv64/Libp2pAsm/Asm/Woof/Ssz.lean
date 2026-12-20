@@ -51,7 +51,7 @@ private def emitSegment : Segment → Part
       block [.ADDI .x21 .x21 4]])
   | .split => .asm (sequence [
       .ite (.eq .x22 .x0) (constant .x5 8)
-        (sequence [constant .x5 2598,
+        (sequence [constant .x5 (8 + 4 + 4 + Libp2pAsm.Woof.XMSS_SIGNATURE_SIZE + 44 + 134),
           block [.LD .x7 .x18 96, .ADD .x5 .x5 .x7]]),
       block [.ADD .x26 .x19 .x21], writeWord .x5 .x26,
       block [.ADDI .x21 .x21 4]])

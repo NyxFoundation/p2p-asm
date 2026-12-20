@@ -54,9 +54,9 @@ func policy(value any, size int) bool {
 	case *ProofChunk:
 		return v.Index < 64
 	case *SignedAggregateHeader:
-		return size <= 6683
+		return size <= 6543
 	case *AggregatePiece:
-		return size <= 23276 && v.Chunk.Index < 64
+		return size <= 23136 && v.Chunk.Index < 64
 	}
 	return true
 }

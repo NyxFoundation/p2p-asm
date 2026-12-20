@@ -1,6 +1,6 @@
 ---
 title: Waggle state machine
-last_updated: 2026-12-15
+last_updated: 2026-12-20
 tags:
   - waggle
   - woof
@@ -80,9 +80,11 @@ further requests without assigning a peer penalty.
 Frames use canonical unsigned-varint lengths, protobuf ObjectPieces, SSZ IDs
 and metadata, and Snappy block compressed SSZ AggregatePiece. The adapter must
 cap a frame before allocating its input buffer. The complete frame limit is
-`maxCompressedLen(23276) + 1024 = 28211` bytes, including the length prefix.
+`maxCompressedLen(23136) + 1024 = 28048` bytes, including the length prefix
+(the pq-devnet-5 size derivation and pinned EIP divergence are recorded in
+[WOOF SSZ and proof leaves](woof-leaves.md#size-derivation-and-specification-audit)).
 Before decompression, the decoder checks the advertised uncompressed size is at
-most 23276 and compressed size is at most `maxCompressedLen(advertised size)`.
+most 23136 and compressed size is at most `maxCompressedLen(advertised size)`.
 Snappy copy forms and Go-compatible nonminimal uint32 length preambles are
 supported; trailing or malformed data is rejected.
 

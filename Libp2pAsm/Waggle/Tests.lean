@@ -1,5 +1,6 @@
 import Std
 import Tests.Waggle.State
+import Tests.Waggle.PqSizes
 import Libp2pAsm.Waggle.Types
 import Libp2pAsm.Waggle.Wire
 import Libp2pAsm.Woof.Types
@@ -135,7 +136,7 @@ def widthCase : Bool :=
   wellFormedID { slot := 2 ^ 64 - 1, aggregatorIndex := 0, headerRoot := fixture 1 32 } &&
   !wellFormedID { slot := 0, aggregatorIndex := 0, headerRoot := fixture 1 33 } &&
   !wellFormedID { slot := 0, aggregatorIndex := 2 ^ 64, headerRoot := fixture 1 32 } &&
-  -- signature width: exactly 2404 bytes
+  -- signature width: exactly 2264 bytes
   signedHeaderCase (sampleSignedHeader 0) &&
   !wellFormedHeader { message := sampleHeader 0, signature := (sampleSignature 0).drop 1 } &&
   !wellFormedHeader { message := sampleHeader 0, signature := sampleSignature 0 ++ [0] } &&
@@ -206,7 +207,7 @@ private def specSuite : IO Unit := do
     ((List.range 5).all (fun i => aggregateIDCase (10 ^ i * 3) (i * 11) (sampleHeader i)))
   check "S-1b: ProofChunkMetadata SSZ roundtrip (16 bytes)"
     ((List.range 7).all (fun i => metadataCase (i * 613) (i * 991)))
-  check "S-1b: SignedAggregateHeader SSZ roundtrip (2404-byte signature)"
+  check "S-1b: SignedAggregateHeader SSZ roundtrip (2264-byte signature)"
     ((List.range 5).all (fun i => signedHeaderCase (sampleSignedHeader i)))
   check "S-1b: AggregatePiece SSZ roundtrip with and without header"
     ((List.range 6).all (fun i => pieceCase (samplePiece i (i % 2 == 0)) &&
@@ -232,6 +233,7 @@ with `waggle-tests --fixtures <path>`. -/
 private def runSuite : IO UInt32 := do
   try
     specSuite
+    Tests.Waggle.PqSizes.run
     Tests.Waggle.State.run
     return 0
   catch err =>

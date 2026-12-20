@@ -146,10 +146,10 @@ def result_fields(fields):
 
 def check_invalid():
     bodies = [encode_body((bytes(47), None, None)), encode_body((bytes(48), bytes(15), None)),
-              encode_body((bytes(48), None, varint(23277))),
+              encode_body((bytes(48), None, varint(23137))),
               encode_body((bytes(48), None, b"\0" * 33))]
     frames = [varint(len(body)) + body for body in bodies]
-    frames += [b"", b"\x80", b"\x80\0", bytes(28212), b"\1", b"\0x"]
+    frames += [b"", b"\x80", b"\x80\0", bytes(28049), b"\1", b"\0x"]
     for frame in frames:
         assert not probe("frame", frame)["ok"]
     return len(frames)

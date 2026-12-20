@@ -11,7 +11,8 @@ import subprocess
 import sys
 
 from cases import (ROOT, valid_cases, invalid_cases, abi_cases, encode_failures,
-                   nested_decode_failures, geometry_failures, container_value_failures)
+                   nested_decode_failures, geometry_failures, container_value_failures,
+                   legacy_signature_failures)
 
 BUILD = ROOT / ".lake/build/native/woof"
 PROBE = BUILD / "ssz-probe"
@@ -130,7 +131,7 @@ def main():
     native = importlib.import_module("snappy_native")
     native.BASES = tuple((i+1)*0x400000 for i in range(6))
     native.SP = native.BASES[3] + 0xf80
-    invalid = invalid_cases() + container_value_failures()
+    invalid = invalid_cases() + container_value_failures() + legacy_signature_failures()
     for case, response in zip(invalid, oracle({"op": "ssz", "kind": c.routine[7:], "wire": c.data.hex()} for c in invalid)):
         assert not response["ok"], "oracle accepted " + case.label
     valid = valid_cases(oracle)
