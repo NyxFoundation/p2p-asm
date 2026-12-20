@@ -12,9 +12,9 @@ Layout rules follow the SSZ spec as amended by EIP-7916: containers serialize
 in field order with the offsets of variable parts interleaved in place (the
 offset value is where the referenced part's data starts); a progressive bit
 list serializes exactly like a bit list, with the terminator bit at the end.
-Offsets are uint32 little-endian. The aggregate header layout reproduces the
-draft's published sizes (2,843 bytes for a 2,048-validator committee,
-6683-byte type bound). -/
+Offsets are uint32 little-endian. Using the pq-devnet-5 signature size with
+the draft's layouts gives 2,703 bytes for a 2,048-validator committee and a
+6543-byte type bound; see Constants.lean for the intentional EIP divergence. -/
 
 namespace Libp2pAsm.Woof
 
@@ -190,7 +190,7 @@ def decodeAggregateHeader (bytes : List UInt8) : Except SszError AggregateHeader
   let aggregate ← decodeAttestation (bytes.drop (8 + 4 + 32))
   return ⟨aggregatorIndex, aggregate, proofChunksRoot⟩
 
-/- ## SignedAggregateHeader: [offset: 4][signature: 2404][message] -/
+/- ## SignedAggregateHeader: [offset: 4][signature: 2264][message] -/
 
 def encodeSignedAggregateHeader (signed : SignedAggregateHeader) :
     Except SszError (List UInt8) := do

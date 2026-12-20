@@ -6,6 +6,10 @@ import struct
 
 ROOT = Path(__file__).resolve().parents[2]
 KINDS = ("id", "metadata", "data", "attestation", "header", "signed", "chunk", "piece")
+# Independent fixture layout for consensus-specs pq at 4aa9b2e5 (leanVM 0.24).
+XMSS_SIGNATURE_SIZE = 2264
+SIGNED_MESSAGE_OFFSET = 4 + XMSS_SIGNATURE_SIZE
+PIECE_BITS_OFFSET = 8 + 4 + SIGNED_MESSAGE_OFFSET + 44 + 134
 
 
 @dataclass(frozen=True)
@@ -43,7 +47,7 @@ def values(kind, bit_count=17, chunk_size=3, present=False, seed=1):
     packed[bit_count//8] |= 1 << (bit_count % 8)
     att = [rng.randbytes(128), rng.randbytes(2), bytes(packed)]
     head = [rng.randbytes(8), rng.randbytes(32)] + att
-    signed = [rng.randbytes(2404)] + head
+    signed = [rng.randbytes(XMSS_SIGNATURE_SIZE)] + head
     chunk = [bytes([seed % 64]), rng.randbytes(192), rng.randbytes(chunk_size)]
     groups = {"id": [rng.randbytes(48)], "metadata": [rng.randbytes(16)],
               "data": [att[0]], "attestation": att, "header": head,
@@ -70,7 +74,7 @@ def wire_value(kind, fields, present=False):
         field(first+1)
         att(first+2)
     def signed(first):
-        offset(2408)
+        offset(SIGNED_MESSAGE_OFFSET)
         field(first)
         header(first+1)
     def chunk(first):
@@ -90,7 +94,7 @@ def wire_value(kind, fields, present=False):
         chunk(0)
     elif kind == "piece":
         offset(8)
-        offset(2598 + len(fields[5]) if present else 8)
+        offset(PIECE_BITS_OFFSET + len(fields[5]) if present else 8)
         if present:
             offset(4)
             signed(0)
@@ -214,8 +218,10 @@ def encode_failures(valid):
 def offset_positions(kind, wire):
     return {
         "id": [], "metadata": [], "data": [], "attestation": [0],
-        "header": [8, 44], "signed": [0, 2416, 2452], "chunk": [1],
-        "piece": ([0, 4, 8, 12, 2428, 2464, struct.unpack_from("<I", wire, 4)[0]+1]
+        "header": [8, 44],
+        "signed": [0, SIGNED_MESSAGE_OFFSET+8, SIGNED_MESSAGE_OFFSET+44], "chunk": [1],
+        "piece": ([0, 4, 8, 12, SIGNED_MESSAGE_OFFSET+20, SIGNED_MESSAGE_OFFSET+56,
+                   struct.unpack_from("<I", wire, 4)[0]+1]
                   if struct.unpack_from("<I", wire, 4)[0] != 8 else [0, 4, 9]),
     }[kind]
 
@@ -297,3 +303,12 @@ def container_value_failures():
         candidate = wire[:4] + u32(end) + wire[8:length]
         cases.append(Case(f"piece-header-boundary{length}", "decode-piece", candidate, status=1))
     return cases
+
+
+def legacy_signature_failures():
+    header, _ = wire_value("header", values("header"))
+    chunk, _ = wire_value("chunk", values("chunk"))
+    signed = u32(2408) + bytes(2404) + header
+    piece = u32(8) + u32(12 + len(signed)) + u32(4) + signed + chunk
+    return [Case("legacy-2404-signature", "decode-"+kind, wire, status=3)
+            for kind, wire in (("signed", signed), ("piece", piece))]

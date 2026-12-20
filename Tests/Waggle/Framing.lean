@@ -30,7 +30,7 @@ private def snappyVectors : Bool :=
   (snappyDecode 10 [128,128,128,128,16]).toOption.isNone
 
 private def roundtrips : Bool :=
-  [0,1,60,61,255,256,23276].all fun length =>
+  [0,1,60,61,255,256,MAX_PIECE_LENGTH].all fun length =>
     let bytes := (List.range length).map (fun i => UInt8.ofNat (i%256))
     ((snappyEncode bytes).bind (snappyDecode MAX_PIECE_LENGTH)).toOption == some bytes
 

@@ -2,18 +2,20 @@ import Std
 
 /-! WOOF v1 constants (EIP-8529) and Waggle dissemination parameters.
 
-The WOOF constants follow the PQ fork as pinned in consensus-specs at
-`pq@2f2bf712`. Values that the v5 one-layer change may revise (e.g. the
-leanXMSS signature size) are single named definitions, so a follow-up
-pins the new numbers in one place. The devnet tuning of the
-dissemination parameters is deliberately re-read from the EIP text:
+The PQ sizes follow consensus-specs at
+`4aa9b2e5dcb4062f6314ec48a780c80ff5673287` (pq-devnet-5, leanVM 0.24).
+EIP-8529 at `2d8a59636040eec42fc417f58a6c55fddbb81d02` still specifies
+2404-byte signatures, 6683-byte headers and 23276-byte pieces. We use its
+container layouts and size formulas with the target PQ signature size instead.
+See docs/woof-leaves.md for the derivation and the integration boundary.
+The devnet tuning of the dissemination parameters follows the EIP text:
 `PUSH_PHASE` and `REQUEST_DELAY` stay `0` pending the devnet-3/4
 results. -/
 
 namespace Libp2pAsm.Woof
 
 /-- Size of a leanXMSS signature in bytes (consensus-specs pq pinned). -/
-def XMSS_SIGNATURE_SIZE : Nat := 2404
+def XMSS_SIGNATURE_SIZE : Nat := 2264
 
 /-- Maximum leanVM proof size in bytes. -/
 def MAX_STARK_PROOF_SIZE : Nat := 2 ^ 20
@@ -36,14 +38,19 @@ def PROOF_CHUNK_INCLUSION_PROOF_DEPTH : Nat := 6
 /-- Maximum chunk size in bytes. -/
 def MAX_PROOF_CHUNK_SIZE : Nat := MAX_STARK_PROOF_SIZE / TOTAL_PROOF_CHUNKS
 
-/-- Type-specific bound of a serialized `SignedAggregateHeader`. -/
-def MAX_SIGNED_AGGREGATE_HEADER_SIZE : Nat := 6683
+/-- Mainnet PQ aggregation limit: 2048 validators times 16 committees. -/
+def MAX_AGGREGATION_BITS : Nat := 2048 * MAX_COMMITTEES_PER_SLOT_PQ
 
-/-- Length of the largest valid serialized `AggregatePiece`. -/
-def MAX_PIECE_LENGTH : Nat := 23276
+/-- SSZ offset + signature + header fixed part + attestation fixed part + bitlist.
+Equivalent to EIP-8529's signed-aggregate bound minus proof/offset plus root: 6543. -/
+def MAX_SIGNED_AGGREGATE_HEADER_SIZE : Nat :=
+  4 + XMSS_SIGNATURE_SIZE + 44 + 134 + (MAX_AGGREGATION_BITS / 8 + 1)
 
-/-- Sanity bound on attestation aggregation bits. -/
-def MAX_AGGREGATION_BITS : Nat := 32768
+/-- Two container offsets + occupied header-list offset + header + chunk
+index/offset/inclusion branch + maximum chunk payload: 23136. -/
+def MAX_PIECE_LENGTH : Nat :=
+  8 + 4 + MAX_SIGNED_AGGREGATE_HEADER_SIZE + 1 + 4 +
+    32 * PROOF_CHUNK_INCLUSION_PROOF_DEPTH + MAX_PROOF_CHUNK_SIZE
 
 /-- Chunks each valid chunk is pushed to (EIP-8529 dissemination). -/
 def PUSH_PEERS : Nat := 2
