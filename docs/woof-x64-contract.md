@@ -1,6 +1,6 @@
 ---
 title: WOOF x86-64 proof-chunk contract
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 tags:
   - woof
   - x86-64
@@ -110,11 +110,17 @@ the abstract `computeProofChunks` list function. `resultContext_preserved`
 proves all context words other than 10–12 unchanged. Rejected calls require no
 ownership of the invalid output address; their arbitrary memory frame is retained.
 The axiom audit permits only `propext`, `Classical.choice`, and `Quot.sound`.
+It audits every x86-64 declaration, including private declarations, definitions,
+and instances. Negative controls check unused private theorems and axioms, and
+definitions and instances containing proof holes. `end_to_end` connects the
+machine postcondition, executable `compute` result, and abstract chunks in one
+procedure specification.
 
 ## Reproduce the producer checks
 
 ```sh
 lake build WoofX64 emit-woof woof-x64-vectors
+python3 tests/x86-64/check_axiom_audit.py
 python3 tests/x86-64/check.py
 ```
 
