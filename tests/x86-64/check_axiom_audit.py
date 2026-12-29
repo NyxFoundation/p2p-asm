@@ -10,6 +10,7 @@ AUDITS = (
     ("ProofChunks", "Libp2pAsm.X64.AuditNegativeControl"),
     ("TopicSubscription", "Libp2pAsm.X64.AuditNegativeControl"),
     ("TopicSubscription", "Libp2pAsm.Waggle.Subscription.AuditNegativeControl"),
+    ("TopicSubscription", "Libp2pAsm.Waggle.AuditNegativeControl"),
 )
 MUTATIONS = {
     "private-theorem": "private theorem auditHole : True := by sorry",

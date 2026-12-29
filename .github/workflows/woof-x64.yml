@@ -32,6 +32,12 @@ jobs:
         run: python3 tests/x86-64/check.py
       - name: Verify subscription decoder, malformed inputs, and guarded memory
         run: python3 tests/x86-64/check_topic.py
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tests/x86-64/go-topic/go.mod
+          cache-dependency-path: tests/x86-64/go-topic/go.sum
+      - name: Compare subscriptions with official Go protobuf
+        run: python3 tests/x86-64/check_go_topic.py
       - uses: actions/upload-artifact@v4
         with:
           name: woof-x64-evidence
@@ -40,6 +46,7 @@ jobs:
           path: |
             .lake/build/native/woof-x64/report.json
             .lake/build/native/woof-x64/topic-report.json
+            .lake/build/native/woof-x64/topic-go-report.json
             asm/x86-64/generated/nyx_woof_v1_compute_proof_chunks.s
             asm/x86-64/generated/nyx_woof_v1_decode_topic_subscription.s
             asm/x86-64/generated/SHA256SUMS

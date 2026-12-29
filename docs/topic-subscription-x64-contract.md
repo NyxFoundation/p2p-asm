@@ -71,6 +71,12 @@ shape. Silver behavior on oversized, nested, duplicated, or otherwise unusual
 inputs has not been measured; no such interoperability result is claimed.
 Verity must still reject empty and unjoined/invalid names after decoding.
 
+The RV64 subscription decoder still implements the old strict S-1 policy and
+does **not** match the current public Lean decoder. It rejects duplicate and
+unknown fields that Lean/x86-64 now accept; its code is unchanged in this unit.
+See [the RV64 policy and counterexamples](waggle-wire.md). Existing RV64 CI
+checks its legacy policy, not equivalence to this new subscription contract.
+
 ## C ABI
 
 Linux GNU x86-64, SysV, one `nyx_woof_context_v1 *` argument in RDI, 32 u64
@@ -134,7 +140,11 @@ matching field numbers and tentative topic metadata without recursion in the
 machine program. `resultContext_preserved` covers all context words other than
 10, 11, and 12.
 
-The audit covers all x86-64 and subscription declarations, including private
+`Waggle.decode_encode_topicSubscription` proves that every topic whose complete
+encoding is smaller than 2 GiB survives encode then decode. Its supporting
+varint lemmas and the theorem are included in the axiom audit.
+
+The audit covers all x86-64 and `Libp2pAsm.Waggle` declarations, including private
 declarations, definitions, and instances. It rejects direct new axioms and
 permits only `propext`, `Classical.choice`, and `Quot.sound` transitively.
 Negative controls inject private theorem/axiom and def/instance holes into
@@ -145,6 +155,7 @@ lake build WoofX64 emit-woof woof-x64-vectors woof-topic-oracle
 python3 tests/x86-64/check_axiom_audit.py
 python3 tests/x86-64/check.py
 python3 tests/x86-64/check_topic.py
+python3 tests/x86-64/check_go_topic.py
 ```
 
 The WOOF x86-64 GitHub workflow runs these commands and uploads both native
@@ -155,6 +166,21 @@ They also check preserved registers/context/input/output, protected pages,
 and deliberately corrupted binaries. Regeneration must match twice and match
 the committed `.s`; `SHA256SUMS` covers both units. These finite native checks
 complement the universal procedure theorem.
+
+The Go comparison uses ordinary `google.golang.org/protobuf` v1.36.12
+unmarshalling of the pinned proto2 schema, not the legacy S-1 oracle's extra
+restrictions. It compares native and Lean results with Go, checks topic bytes
+on every jointly accepted case, and rejects unclassified disagreements. Two
+known differences are counted separately in `topic-go-report.json`:
+
+| Input | Lean/x86-64 | Official Go protobuf |
+| --- | --- | --- |
+| Tag at least `2^32` inside an unknown group | Malformed | Can accept while skipping the group |
+| Opening group 101 | Resource limit | Continues parsing; may accept or reject a later malformed suffix |
+
+The comparison verifies the strict Lean result before classifying these
+differences. An oversized tag outside a group and unrelated malformed inputs
+are not exceptions. Neither observed difference changes the agreed contract.
 
 The Lean kernel, pinned Kraken instruction semantics, `WellFormedLayout`, and
 caller ownership are trusted at the formal boundary. Printer, assembler,

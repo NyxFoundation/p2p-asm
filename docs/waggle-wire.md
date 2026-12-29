@@ -1,6 +1,6 @@
 ---
 title: Waggle protobuf leaves
-last_updated: 2026-12-14
+last_updated: 2026-12-30
 tags:
   - waggle
   - protobuf
@@ -21,6 +21,16 @@ varints are accepted, but field tags and lengths must fit uint32.
 The Go oracle applies this policy using Google's protobuf wire library;
 it does not claim that ordinary protobuf unmarshalling rejects duplicates
 or unknown fields.
+
+This is the **legacy RV64 policy**, not the current public Lean subscription
+specification. `Libp2pAsm.Waggle.decodeTopicSubscription` and the new x86-64
+decoder accept valid unknown fields and use the last topic; the RV64 decoder
+still rejects them. For example, `0a 00 0a 00` succeeds in Lean/x86-64 but has
+RV64 status 8, and `2a 00 0a 00` succeeds in Lean/x86-64 but has RV64 status 6.
+These RV64 statuses follow from its source and existing test expectations;
+this documentation change does not add a new RV64 execution result. No current
+Lean/RV64 equivalence is claimed for subscription decoding. The RV64 code is
+unchanged; Verity uses only the [x86-64 contract](topic-subscription-x64-contract.md).
 
 ## Memory and register contract
 
