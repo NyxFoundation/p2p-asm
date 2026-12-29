@@ -115,9 +115,49 @@ input must be readable and scratch writable. Successful calls require writable
 output. These ownership obligations cannot be established by integer pointer
 checks. Rejection preservation does not apply to scratch.
 
-The proof target covers the Kraken Program, its executable value model,
-refinement to the topic bytes, total termination on the accepted ABI domain,
-rejection results, SysV register/stack preservation, and memory frame. It
-assumes code layout and caller ownership. Printer, assembler, linker, CPU,
-OS mapping, and Rust FFI remain separate native-test trust boundaries.
-This contract alone is not a claim that those proofs or tests have passed.
+## Proof and reproducible checks
+
+`TopicSubscription.Correctness.decodeTopicSubscription_spec` establishes total
+execution of the actual Kraken Program for every accepted or rejected call,
+including status, context results, SysV return, and memory frame. Guard failures
+require ownership only of the context and return cell. After those guards,
+the input and 816-byte scratch are owned; output ownership is required only
+when the complete parse succeeds. A caller can place rejected output bytes in
+the arbitrary frame, establishing that they remain unchanged.
+
+`Subscription.decode_refines` relates the executable, fuel-bounded projection
+to a well-founded parser without fuel rejection. Every successful field
+consumes at least its tag. `TopicSubscription.Refinement.end_to_end` connects
+that parser, the public Lean wire decoder, exact output descriptor bytes, and
+the machine procedure in one statement. The group stack invariant tracks
+matching field numbers and tentative topic metadata without recursion in the
+machine program. `resultContext_preserved` covers all context words other than
+10, 11, and 12.
+
+The audit covers all x86-64 and subscription declarations, including private
+declarations, definitions, and instances. It rejects direct new axioms and
+permits only `propext`, `Classical.choice`, and `Quot.sound` transitively.
+Negative controls inject private theorem/axiom and def/instance holes into
+both audited namespaces.
+
+```sh
+lake build WoofX64 emit-woof woof-x64-vectors woof-topic-oracle
+python3 tests/x86-64/check_axiom_audit.py
+python3 tests/x86-64/check.py
+python3 tests/x86-64/check_topic.py
+```
+
+The WOOF x86-64 GitHub workflow runs these commands and uploads both native
+reports and assembly files. Subscription tests compare the Lean projection,
+an independent Python parser, and GCC/Clang binaries over all two-byte inputs,
+directed boundary cases, seeded random inputs, and truncations/mutations.
+They also check preserved registers/context/input/output, protected pages,
+and deliberately corrupted binaries. Regeneration must match twice and match
+the committed `.s`; `SHA256SUMS` covers both units. These finite native checks
+complement the universal procedure theorem.
+
+The Lean kernel, pinned Kraken instruction semantics, `WellFormedLayout`, and
+caller ownership are trusted at the formal boundary. Printer, assembler,
+linker, CPU, OS mapping, and Rust FFI remain separate native-test boundaries.
+MXCSR/x87 preservation is checked natively because Kraken does not model them.
+Silver boundary interoperability is still unmeasured.

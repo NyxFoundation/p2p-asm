@@ -48,13 +48,17 @@ def advance (bytes : List UInt8) (cursor : Cursor) (length : Nat) : Except Error
     .ok { cursor with offset := cursor.offset + length }
   else .error .malformed
 
+def payload (bytes : List UInt8) (cursor : Cursor) (number length : Nat) : Except Error Cursor :=
+  if length > maxMessage then .error .malformed
+  else
+    let topic := if number = 1 && cursor.groups.isEmpty then some ⟨cursor.offset, length⟩
+      else cursor.topic
+    advance bytes { cursor with topic } length
+
 def lengthDelimited (bytes : List UInt8) (cursor : Cursor) (number : Nat) :
     Except Error Cursor := do
   let (length, offset) ← readVarint bytes cursor.offset
-  if length > maxMessage then throw .malformed
-  let topic := if number = 1 && cursor.groups.isEmpty then some ⟨offset, length⟩
-    else cursor.topic
-  advance bytes { cursor with offset, topic } length
+  payload bytes { cursor with offset } number length
 
 def groupStart (cursor : Cursor) (number : Nat) : Except Error Cursor :=
   if cursor.groups.length ≥ maxDepth then .error .resource
@@ -66,21 +70,23 @@ def groupEnd (cursor : Cursor) (number : Nat) : Except Error Cursor :=
     if first = number then .ok { cursor with groups := rest } else .error .malformed
   | [] => .error .malformed
 
+def wire (bytes : List UInt8) (cursor : Cursor) (tag : Nat) : Except Error Cursor := do
+  match tag % 8 with
+  | 0 =>
+    let (_, offset) ← readVarint bytes cursor.offset
+    pure { cursor with offset }
+  | 1 => advance bytes cursor 8
+  | 2 => lengthDelimited bytes cursor (tag / 8)
+  | 3 => groupStart cursor (tag / 8)
+  | 4 => groupEnd cursor (tag / 8)
+  | 5 => advance bytes cursor 4
+  | _ => throw .malformed
+
 /-- Consume one complete record boundary (group starts and ends are individual records). -/
 def field (bytes : List UInt8) (cursor : Cursor) : Except Error Cursor := do
   let (tag, offset) ← readVarint bytes cursor.offset
   if tag ≥ 2 ^ 32 || tag / 8 = 0 then throw .malformed
-  let next := { cursor with offset }
-  match tag % 8 with
-  | 0 =>
-    let (_, offset) ← readVarint bytes next.offset
-    pure { next with offset }
-  | 1 => advance bytes next 8
-  | 2 => lengthDelimited bytes next (tag / 8)
-  | 3 => groupStart next (tag / 8)
-  | 4 => groupEnd next (tag / 8)
-  | 5 => advance bytes next 4
-  | _ => throw .malformed
+  wire bytes { cursor with offset } tag
 
 def finish (cursor : Cursor) : Except Error Span :=
   if !cursor.groups.isEmpty then .error .malformed

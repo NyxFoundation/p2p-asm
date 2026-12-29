@@ -402,7 +402,7 @@ theorem jump_step {l : String} (k : Nat)
   rw [Int64.ofBitVec_toBitVec, Int64.add_sub_cancel_left]
   exact h
 
-private theorem jcc_step {cc : CondCode} {l : String} (k : Nat)
+theorem jcc_step {cc : CondCode} {l : String} (k : Nat)
     (hd : P[i]? = some (ins (.jcc cc l))) (hk : P.findIdx? (·.isLabel l) = some k)
     (h1 : cc.interp f = true → Runs ⟨stateOf s g f m, (exe).addrOf k⟩)
     (h2 : cc.interp f = false → Runs ⟨stateOf s g f m, (exe).addrOf (i + 1)⟩) :

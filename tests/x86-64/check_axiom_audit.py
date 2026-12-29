@@ -6,7 +6,11 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-AUDIT = ROOT / "asm/x86-64/Libp2pAsm/X64/Woof/ProofChunks/Axioms.lean"
+AUDITS = (
+    ("ProofChunks", "Libp2pAsm.X64.AuditNegativeControl"),
+    ("TopicSubscription", "Libp2pAsm.X64.AuditNegativeControl"),
+    ("TopicSubscription", "Libp2pAsm.Waggle.Subscription.AuditNegativeControl"),
+)
 MUTATIONS = {
     "private-theorem": "private theorem auditHole : True := by sorry",
     "private-axiom": "private axiom auditHole : True",
@@ -15,14 +19,13 @@ MUTATIONS = {
 }
 
 
-def main() -> None:
-    source = AUDIT.read_text()
+def check_audit(unit: str, namespace: str) -> None:
+    source = (ROOT / f"asm/x86-64/Libp2pAsm/X64/Woof/{unit}/Axioms.lean").read_text()
     marker = "\n\nopen Lean in\nrun_cmd do\n"
     assert source.count(marker) == 1
     with tempfile.TemporaryDirectory(prefix="woof-axiom-audit-") as temporary:
         for name, declaration in MUTATIONS.items():
-            insertion = ("\n\nnamespace Libp2pAsm.X64.AuditNegativeControl\n"
-                         f"{declaration}\nend Libp2pAsm.X64.AuditNegativeControl")
+            insertion = f"\n\nnamespace {namespace}\n{declaration}\nend {namespace}"
             path = Path(temporary) / f"{name.replace('-', '_')}.lean"
             path.write_text(source.replace(marker, insertion + marker, 1))
             result = subprocess.run(["lake", "env", "lean", str(path)], cwd=ROOT,
@@ -32,7 +35,12 @@ def main() -> None:
             expected = ("New x86-64 axiom declaration" if name == "private-axiom"
                         else "Unexpected axiom in")
             assert expected in output and "auditHole" in output, output
-            print(f"audit rejected {name}")
+            print(f"{unit} audit rejected {namespace}: {name}")
+
+
+def main() -> None:
+    for unit, namespace in AUDITS:
+        check_audit(unit, namespace)
 
 
 if __name__ == "__main__":
