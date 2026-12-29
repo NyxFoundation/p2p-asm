@@ -20,6 +20,8 @@ jobs:
           test: false
       - name: Check machine proofs, refinement, and axiom allowlist
         run: lake build WoofX64 emit-woof woof-x64-vectors
+      - name: Reject private and definition axiom audit regressions
+        run: python3 tests/x86-64/check_axiom_audit.py
       - name: Record the trusted toolchain and semantics pin
         run: |
           lake env lean --version
