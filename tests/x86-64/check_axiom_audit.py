@@ -8,11 +8,16 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 AUDITS = (
     ("ProofChunks", "Libp2pAsm.X64.AuditNegativeControl"),
+    ("ProofChunks", "Libp2pAsm.Woof.AuditNegativeControl"),
     ("TopicSubscription", "Libp2pAsm.X64.AuditNegativeControl"),
     ("TopicSubscription", "Libp2pAsm.Waggle.Subscription.AuditNegativeControl"),
     ("TopicSubscription", "Libp2pAsm.Waggle.AuditNegativeControl"),
     ("TopicEncoding", "Libp2pAsm.X64.AuditNegativeControl"),
     ("TopicEncoding", "Libp2pAsm.Waggle.AuditNegativeControl"),
+    ("ObjectDecoding", "Libp2pAsm.X64.AuditNegativeControl"),
+    ("ObjectDecoding", "Libp2pAsm.Waggle.AuditNegativeControl"),
+    ("ObjectEncoding", "Libp2pAsm.X64.AuditNegativeControl"),
+    ("ObjectEncoding", "Libp2pAsm.Waggle.AuditNegativeControl"),
 )
 MUTATIONS = {
     "private-theorem": "private theorem auditHole : True := by sorry",

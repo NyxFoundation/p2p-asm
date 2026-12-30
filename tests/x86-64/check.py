@@ -8,6 +8,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from check_manifest import check_manifest
+
 ROOT = Path(__file__).resolve().parents[2]
 ASSEMBLY = ROOT / "asm/x86-64/generated/nyx_woof_v1_compute_proof_chunks.s"
 
@@ -48,6 +50,7 @@ def main() -> None:
     emitted = run(".lake/build/bin/emit-woof", "computeProofChunks").stdout
     assert emitted == run(".lake/build/bin/emit-woof", "computeProofChunks").stdout
     assert emitted == ASSEMBLY.read_bytes(), "tracked assembly differs from Program"
+    check_manifest()
     run("sha256sum", "--check", "asm/x86-64/generated/SHA256SUMS")
     report = {"sha256": hashlib.sha256(emitted).hexdigest(), "compilers": {}}
     with tempfile.TemporaryDirectory(prefix="woof-x64-") as temporary:
