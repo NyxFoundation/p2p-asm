@@ -5,14 +5,9 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from check_manifest import emitted_entries
+
 ROOT = Path(__file__).resolve().parents[2]
-UNITS = {
-    "ProofChunks": "computeProofChunks_spec",
-    "TopicSubscription": "decodeTopicSubscription_spec",
-    "TopicEncoding": "encodeTopicSubscription_spec",
-    "ObjectDecoding": "decodeObjectPieces_spec",
-    "ObjectEncoding": "encodeObjectPieces_spec",
-}
 
 
 def audit_block(source: str, unit: str, theorem: str) -> str:
@@ -55,7 +50,8 @@ def check_theorem(directory: Path, unit: str, file: str, theorem: str) -> None:
 
 
 def main() -> None:
-    for unit, machine in UNITS.items():
+    for command, unit, _ in emitted_entries():
+        machine = command + "_spec"
         directory = ROOT / "asm/x86-64/Libp2pAsm/X64/Woof" / unit
         check_theorem(directory, unit, "Correctness", machine)
         check_theorem(directory, unit, "Refinement", "end_to_end")

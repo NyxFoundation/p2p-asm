@@ -11,7 +11,7 @@ SOURCE_ROOTS = (
     (ROOT, "Libp2pAsm/Waggle"),
     (ROOT, "Libp2pAsm/Woof"),
 )
-PROBE = """import Libp2pAsm.X64
+PROBE = """import Tests.Woof.X64Axioms
 open Lean in
 run_cmd do
   for name in (← getEnv).header.moduleNames do
@@ -44,6 +44,9 @@ def main() -> None:
                                 capture_output=True, text=True, check=True)
         imported = {line.split("AUDIT_MODULE:", 1)[1] for line in result.stdout.splitlines()
                     if "AUDIT_MODULE:" in line}
+        consumer = Path(temporary) / "Consumer.lean"
+        consumer.write_text("import Libp2pAsm.X64\ndef main : IO Unit := pure ()\n")
+        subprocess.run(["lake", "env", "lean", str(consumer)], cwd=ROOT, check=True)
         required = source_modules(SOURCE_ROOTS)
         check_coverage(required, imported)
         orphan = Path(temporary) / "Libp2pAsm/X64/Unimported.lean"

@@ -1,3 +1,4 @@
+import Libp2pAsm.X64.Woof.ProofChunks.Nonvacuity
 import Libp2pAsm.X64.Woof.ProofChunks.Refinement
 -- These separately pinned expected types are part of the audit contract.
 -- Keep the full binders and pre/postconditions here; do not infer the type from
@@ -66,3 +67,5 @@ run_cmd do
 #print axioms Libp2pAsm.X64.Woof.ProofChunks.outputPrefix_span
 #print axioms Libp2pAsm.X64.Woof.ProofChunks.output_refines
 #print axioms Libp2pAsm.X64.Woof.ProofChunks.end_to_end
+
+#print axioms Libp2pAsm.X64.Woof.ProofChunks.Nonvacuity.concrete

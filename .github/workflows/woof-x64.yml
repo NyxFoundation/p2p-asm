@@ -19,11 +19,12 @@ jobs:
           build: false
           test: false
       - name: Check machine proofs, refinement, and axiom allowlist
-        run: lake build WoofX64 emit-woof woof-x64-vectors woof-topic-oracle woof-topic-encode-oracle woof-objects-oracle woof-objects-encode-oracle
+        run: lake build WoofX64 Tests.Woof.X64Axioms emit-woof woof-x64-vectors woof-topic-oracle woof-topic-encode-oracle woof-objects-oracle woof-objects-encode-oracle
       - name: Check audit source coverage and final theorem contracts
         run: |
           python3 tests/x86-64/check_audit_imports.py
           python3 tests/x86-64/check_theorem_audit.py
+          python3 tests/x86-64/check_nonvacuity.py
       - name: Reject private and definition axiom audit regressions
         run: python3 tests/x86-64/check_axiom_audit.py
       - name: Record the trusted toolchain and semantics pin

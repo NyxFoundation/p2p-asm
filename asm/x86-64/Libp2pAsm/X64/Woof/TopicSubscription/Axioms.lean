@@ -1,3 +1,4 @@
+import Libp2pAsm.X64.Woof.TopicSubscription.Nonvacuity
 import Libp2pAsm.X64.Woof.TopicSubscription.Refinement
 import Libp2pAsm.Waggle.SubscriptionRoundtrip
 -- These separately pinned expected types are part of the audit contract.
@@ -77,3 +78,5 @@ run_cmd do
 #print axioms Libp2pAsm.X64.Woof.TopicSubscription.decodeTopicSubscription_spec
 #print axioms Libp2pAsm.X64.Woof.TopicSubscription.resultContext_preserved
 #print axioms Libp2pAsm.X64.Woof.TopicSubscription.end_to_end
+
+#print axioms Libp2pAsm.X64.Woof.TopicSubscription.Nonvacuity.concrete

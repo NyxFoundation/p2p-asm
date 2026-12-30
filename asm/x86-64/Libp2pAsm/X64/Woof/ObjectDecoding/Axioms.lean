@@ -1,3 +1,4 @@
+import Libp2pAsm.X64.Woof.ObjectDecoding.Nonvacuity
 import Libp2pAsm.X64.Woof.ObjectDecoding.Refinement
 import Libp2pAsm.Waggle.ObjectsRoundtrip
 -- These separately pinned expected types are part of the audit contract.
@@ -77,3 +78,5 @@ run_cmd do
 #print axioms Libp2pAsm.X64.Woof.ObjectDecoding.end_to_end
 
 #print axioms Libp2pAsm.Waggle.decode_encode_objectPieces
+
+#print axioms Libp2pAsm.X64.Woof.ObjectDecoding.Nonvacuity.concrete

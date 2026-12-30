@@ -145,7 +145,23 @@ types inferred from the declaration under audit. CI mutates each machine and
 end-to-end theorem to delete it, replace it with `True`, or add a vacuous `False`
 assumption; all thirty mutations must fail, and all ten unchanged controls pass.
 
-The aggregate `Libp2pAsm.X64` audit imports every local Lean source under the
+Each entry also imports a `Nonvacuity` module that constructs concrete context,
+data, output, return-cell and machine-state values, proves the caller precondition,
+and applies its actual `end_to_end` theorem. The examples cover nonempty payloads,
+a chunk remainder, duplicate selection, present-empty optionals and aliased encoder
+inputs. CI additionally replaces each decoder's `dataFrame` with `False` and proves
+the unchanged total theorem by contradiction: the type checks alone still pass,
+but the concrete precondition proofs must fail. These examples guard against empty
+contracts; they do not replace the universal theorems or prove that every possible
+future specification edit is meaningful.
+
+The emitter has one command/unit/symbol/Program registry. `emit-woof --list` drives
+both the expected assembly/checksum set and the final-theorem mutation tests;
+regeneration compares every registry entry to its shipped assembly. An extra `.s`
+with its own correct checksum is a required negative control, not a new expected
+entry inferred from the directory.
+
+The aggregate `Tests.Woof.X64Axioms` audit imports every local Lean source under the
 x86-64, Waggle and WOOF source trees (including their umbrella modules). CI checks
 Lean's actual imported module names against the filesystem and rejects a fixture
 with an unimported source. The aggregate axiom check covers all declarations in
@@ -156,3 +172,16 @@ The only permitted proof axioms remain `propext`, `Quot.sound` and
 `Classical.choice`. Contract definitions and these checked type statements remain
 reviewed source, and the previously stated semantics/toolchain trust boundary is
 unchanged.
+
+The aggregate audit is a test target. The public `Libp2pAsm.X64` module does not
+import the test executable's root-level `main`; CI compiles a consumer that
+imports this public module and defines its own entry point.
+
+Official Python protobuf 7.37.1 (upb) has two additional known differences,
+observed in independent review: it rejects tag/LEN varints of six or more bytes
+that this contract and Go accept (for example `92 80 80 80 80 00 00`), and accepts
+unknown VARINT payloads whose tenth byte is 2..127 by discarding overflow bits,
+which this contract and Go reject (for example `12 00 08` followed by nine `80`
+bytes and `02`). Both implementations accept group depth 100 and reject 101.
+Canonical encoders do not produce these disputed varints. The upb comparison
+was a review experiment, not a CI guarantee; the contract remains unchanged.

@@ -1,3 +1,4 @@
+import Libp2pAsm.X64.Woof.ObjectEncoding.Nonvacuity
 import Libp2pAsm.X64.Woof.ObjectEncoding.Refinement
 -- These separately pinned expected types are part of the audit contract.
 -- Keep the full binders and pre/postconditions here; do not infer the type from
@@ -68,3 +69,5 @@ run_cmd do
 #print axioms Libp2pAsm.X64.Woof.ObjectEncoding.end_to_end
 
 #print axioms Libp2pAsm.Waggle.decode_encode_objectPieces
+
+#print axioms Libp2pAsm.X64.Woof.ObjectEncoding.Nonvacuity.concrete
