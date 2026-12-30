@@ -29,3 +29,4 @@ run_cmd do
 #print axioms Libp2pAsm.X64.Varint.Encode.encode_total
 #print axioms Libp2pAsm.X64.Varint.Encode.encode_minimal
 #print axioms Libp2pAsm.X64.Varint.Encode.encode_value
+#print axioms Libp2pAsm.X64.Varint.Encode.native_specs_round_trip

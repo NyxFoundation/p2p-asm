@@ -1,6 +1,6 @@
 ---
 title: Non-PQ u64 varint encoder x86-64 contract
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 tags:
   - assembly
   - formal-verification
@@ -33,6 +33,10 @@ case; `encode_minimal` proves the shortest positive base-128 width.
 `encode_value` proves exact value recovery and suffix preservation through
 the existing generic base-128 decoder with ten bytes of fuel. This is a
 codec-value theorem, separate from the native machine theorem.
+`native_specs_round_trip` additionally proves the exact production decoder
+specification, `ProtobufVarint.decode`, recovers every encoded u64 and stops
+before any suffix. Together with both machine refinements, this connects
+the native directions without substituting the generic decoder.
 
 ## ABI and ownership
 
@@ -125,3 +129,6 @@ digits in production. The original Rust encoder is retained only as an
 independent test oracle. Kani cannot execute native assembly, so its old
 encoder harness is replaced by the total machine, length and minimality
 theorems; no Rust fallback or symbolic substitute is supplied.
+The Rust result validator remains a separate obligation: Verity's
+`every_canonical_encoding_is_accepted` Kani harness proves it accepts every
+canonical producer result, for all u64 values and arbitrary unused bytes.
