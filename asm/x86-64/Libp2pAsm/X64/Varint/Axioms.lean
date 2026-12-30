@@ -12,33 +12,44 @@ set_option maxRecDepth 8192
 
 -- State each published Program's complete contract independently. A theorem
 -- with a new success/validity assumption cannot satisfy this type.
-section
-local notation "decodeExe" => Kraken.Program.toExecutable program
-local notation "encodeExe" => Kraken.Program.toExecutable Encode.program
+namespace Libp2pAsm.X64.Varint.Audit
 
-example [WellFormedLayout program] (C B : List UInt8) (p : BitVec 64) (ra : Int64)
-    (R : Mem 64 → Prop) (hC : C.length = 256) (hB : B.length = (qwordAt C 11).toNat) :
-    (decodeExe).ProcSpec ((decodeExe).addrOf 0) ra
+def DecodeContract (P : Program) : Prop :=
+  ∀ [WellFormedLayout P] (C B : List UInt8) (p : BitVec 64) (ra : Int64)
+    (R : Mem 64 → Prop) (_hC : C.length = 256) (_hB : B.length = (qwordAt C 11).toNat),
+    (Kraken.Program.toExecutable P).ProcSpec ((Kraken.Program.toExecutable P).addrOf 0) ra
       (fun s => SysV.Call 0 (Eq (C.At p) ⋆ (Eq (B.At (qwordAt C 10)) ⋆ R)) ra s ∧
         s.regs.rdi.toBitVec = p)
       (fun s t => SysV.Ret 0
         (Eq ((resultContext C B).At p) ⋆ (Eq (B.At (qwordAt C 10)) ⋆ R)) ra s t ∧
-        t.regs.rax.toBitVec = .ofNat 64 (result B).1) :=
-  decodeVarint_spec C B p ra R hC hB
+        t.regs.rax.toBitVec = .ofNat 64 (result B).1)
 
-example [WellFormedLayout Encode.program]
+def EncodeContract (P : Program) : Prop :=
+  ∀ [WellFormedLayout P]
     (C B : List UInt8) (p : BitVec 64) (ra : Int64)
-    (R : Mem 64 → Prop) (hC : C.length = 256) (hB : B.length = 10) :
-    (encodeExe).ProcSpec ((encodeExe).addrOf 0) ra
+    (R : Mem 64 → Prop) (_hC : C.length = 256) (_hB : B.length = 10),
+    (Kraken.Program.toExecutable P).ProcSpec ((Kraken.Program.toExecutable P).addrOf 0) ra
       (fun s => SysV.Call 0 (Eq (C.At p) ⋆ (Eq (B.At (qwordAt C 11)) ⋆ R)) ra s ∧
         s.regs.rdi.toBitVec = p)
       (fun s t => ∃ bytes, Encode.encode (qwordAt C 10) = .ok bytes ∧
         0 < bytes.length ∧ bytes.length ≤ 10 ∧
         SysV.Ret 0 (Eq ((Encode.resultContext C bytes.length).At p) ⋆
           (Eq ((bytes ++ B.drop bytes.length).At (qwordAt C 11)) ⋆ R)) ra s t ∧
-        t.regs.rax = 0) :=
-  Encode.encodeVarint_spec C B p ra R hC hB
-end
+        t.regs.rax = 0)
+
+structure CertifiedEntrypoint where
+  entry : String × Program
+  contract : Program → Prop
+  checked : contract entry.2
+
+def certifiedEntrypoints : List CertifiedEntrypoint :=
+  [⟨(symbol, program), DecodeContract, @decodeVarint_spec⟩,
+   ⟨(Encode.symbol, Encode.program), EncodeContract, @Encode.encodeVarint_spec⟩]
+
+-- Every emitted name/program has exactly the independently typed certificate above.
+example : Exports.entries = certifiedEntrypoints.map (·.entry) := rfl
+
+end Libp2pAsm.X64.Varint.Audit
 
 -- Constructed nonempty calls and layouts rule out vacuous shared preconditions.
 section

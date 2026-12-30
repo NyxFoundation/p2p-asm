@@ -12,6 +12,29 @@ def check_inventory(expected, actual):
     assert expected == actual, "non-PQ release inventory differs from source entrypoints"
 
 
+def assembly_paths(paths):
+    return {p for p in paths if Path(p).suffix.lower() in {".s", ".asm"}}
+
+
+def check_sources(expected):
+    allowed = {f"asm/x86-64/generated/{name}" for name in expected} | {
+        "asm/x86-64/generated/nyx_woof_v1_compute_proof_chunks.s",
+        "asm/x86-64/generated/nyx_woof_v1_decode_topic_subscription.s",
+        "tests/x86-64/abi_probe.s", "tests/x86-64/varint_abi.s",
+        "tests/x86-64/varint_encode_abi.s",
+    }
+    paths = subprocess.check_output(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+        cwd=ROOT, text=True).split("\0")
+    check_inventory(allowed, assembly_paths(paths))
+    for extra in ("asm/x86-64/generated/evil.S", "asm/x86-64/hand/evil.s", "evil.asm"):
+        try:
+            check_inventory(allowed, assembly_paths(paths + [extra]))
+        except AssertionError:
+            continue
+        raise AssertionError(f"assembly-source mutation survived: {extra}")
+
+
 def main():
     emit = ROOT / ".lake/build/bin/emit-p2p"
     names = subprocess.check_output([str(emit), "--list"], text=True).splitlines()
@@ -29,6 +52,7 @@ def main():
         except AssertionError:
             continue
         raise AssertionError("release inventory mutation survived")
+    check_sources(expected)
     print("Non-PQ source/release inventory matches; missing and extra artifacts rejected")
 
 

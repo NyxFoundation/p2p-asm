@@ -22,6 +22,8 @@ jobs:
         run: lake build P2pX64 emit-p2p p2p-varint-oracle emit-p2p-encode p2p-varint-encode-oracle
       - name: Check private and definition audit negative controls
         run: python3 tests/x86-64/check_varint_audit.py
+      - name: Replay owned modules and contract certificates through the kernel
+        run: python3 tests/x86-64/check_varint_kernel.py
       - name: Record semantics and native toolchains
         run: |
           lake env lean --version

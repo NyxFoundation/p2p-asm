@@ -87,10 +87,11 @@ network length prefixes are public and encoding length is value-dependent.
 
 The declaration-wide audit covers private declarations, definitions,
 instances and the imported codec specification/refinement helpers.
-Twenty-two negative controls must reject private axioms and proof holes
+Twenty-four negative controls must reject private axioms and proof holes
 hidden behind theorem, definition and instance mutations, plus deletion and
 weakening of both public machine contracts and empty SysV call/caller-frame
-predicates. The audit independently spells
+predicates, an unproved emitter entry and a theorem inserted with kernel
+checking disabled. The audit independently spells
 out each complete expected theorem type, including total execution on every
 input, exact result/context bytes, memory preservation and SysV return.
 The existing `#print axioms` already detected a missing final theorem;
@@ -104,6 +105,19 @@ The synthetic layout witnesses model satisfiability; native layout evidence
 remains the separate toolchain and hardware tests.
 No `sorry` or new axioms are accepted.
 
+The ordered export registry equals the list of independently typed machine
+certificates; each certificate's contract is applied to its exact registered
+Program. CI replays the built x86-64 modules in the non-PQ import graph, the imported codec specification
+and refinement helpers, both emitters/oracles, and the complete audit with
+Lean 4.35.0's `leanchecker`. This checks private and exported declarations using
+the same kernel, not an independent kernel implementation. The false-theorem
+control passes the axiom audit but fails replay. One worker thread bounds peak
+memory; only build artifacts with current source files enter the isolated
+project cache, leaving the developer's original cache untouched.
+The local positive replay took 68.1 seconds, including already built WOOF
+modules in the shared x86-64 namespace. It runs on every PR in the existing
+P2P proof job before native checks; a clean non-PQ build checks its own graph.
+
 ## Native checks and CI
 
 On Linux x86-64 with the pinned Lean toolchain, GCC, Clang and Python 3:
@@ -111,6 +125,7 @@ On Linux x86-64 with the pinned Lean toolchain, GCC, Clang and Python 3:
 ```sh
 lake build P2pX64 emit-p2p emit-p2p-encode p2p-varint-encode-oracle
 python3 tests/x86-64/check_varint_audit.py
+python3 tests/x86-64/check_varint_kernel.py
 python3 tests/x86-64/check_p2p_inventory.py
 python3 tests/x86-64/check_varint_encode.py
 ```
@@ -119,7 +134,9 @@ python3 tests/x86-64/check_varint_encode.py
 The committed assembly is checked against deterministic emission and
 `P2P_SHA256SUMS`. The expected artifact list comes from the shared
 `Varint.Exports.entries` registry used by both emitters, not from generated
-files. Missing and unregistered assembly files are rejected, with two inventory
+files. The git source inventory accepts only those releases and explicitly
+listed existing WOOF/test assembly. Missing/unregistered releases, uppercase
+`.S`, hand-directory `.s` and `.asm` sources are rejected in five inventory
 negative controls. The independent Python oracle computes width first;
 the Lean oracle evaluates the pinned codec loop without assembly imports.
 GCC and Clang each pass 103,725 value cases, covering all 16-bit values,

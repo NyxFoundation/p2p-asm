@@ -52,6 +52,7 @@ The checked assembly is in `asm/x86-64/generated/nyx_p2p_v1_{decode,encode}_vari
 ```sh
 lake build P2pX64 emit-p2p p2p-varint-oracle emit-p2p-encode p2p-varint-encode-oracle
 python3 tests/x86-64/check_varint_audit.py
+python3 tests/x86-64/check_varint_kernel.py
 python3 tests/x86-64/check_varint.py
 python3 tests/x86-64/check_varint_encode.py
 ```

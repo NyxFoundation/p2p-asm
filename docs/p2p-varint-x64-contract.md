@@ -112,6 +112,7 @@ With the pinned Lean toolchain, GCC, Clang and Python 3 on Linux x86-64:
 ```sh
 lake build P2pX64 emit-p2p p2p-varint-oracle
 python3 tests/x86-64/check_varint_audit.py
+python3 tests/x86-64/check_varint_kernel.py
 python3 tests/x86-64/check_p2p_inventory.py
 python3 tests/x86-64/check_varint.py
 ```
@@ -120,7 +121,9 @@ python3 tests/x86-64/check_varint.py
 uses. `P2P_SHA256SUMS` checks the committed artifact independently of the
 unchanged WOOF checksum file. The expected assembly list comes from the
 `Varint.Exports.entries` registry shared by both emitters. Inventory checks
-reject missing and unregistered artifacts and exercise both negative cases. `p2p-varint-oracle` directly evaluates the
+reject missing/unregistered artifacts and assembly sources outside the release
+or explicit test/WOOF list, including `.S` and `.asm`; five controls cover
+these cases. `p2p-varint-oracle` directly evaluates the
 codec specification, with no assembly implementation in its import graph.
 
 The audit includes private declarations, definitions and instances in
@@ -132,7 +135,12 @@ an added validity/success assumption is rejected. Two more controls empty the
 shared SysV call and caller-frame predicates. Both final theorems are applied
 to concrete nonempty calls with fully constructed memory/register/layout
 premises; the empty-predicate controls recompile those witnesses against the
-changed definitions. Native comparison
+changed definitions. The registry must equal the ordered list of exact
+Program certificates, and an unproved entry must fail the audit. A separate
+`leanchecker` replay catches a false theorem inserted with kernel checking
+disabled; these make 24 audit controls in total. See the
+[encoder audit contract](p2p-varint-encode-x64-contract.md) for replay scope
+and its bounded-memory configuration. Native comparison
 checks every one- and two-byte input, each possible byte at each width,
 truncated and nonminimal prefixes, power-of-two boundaries, maximum u64,
 suffixes and seeded random mutations. Both compilers check results,
