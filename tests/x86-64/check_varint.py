@@ -24,7 +24,11 @@ def check_emission() -> str:
     generated = run([str(ROOT / ".lake/build/bin/emit-p2p")]).stdout
     assert generated == ASSEMBLY.read_bytes(), "assembly differs from proved Program"
     digest = hashlib.sha256(generated).hexdigest()
-    assert CHECKSUM.read_text() == f"{digest}  {ASSEMBLY.name}\n"
+    entries = [line.split("  ", 1) for line in CHECKSUM.read_text().splitlines()]
+    assert len(entries) == 2 and all(len(entry) == 2 for entry in entries)
+    checksums = {name: checksum for checksum, name in entries}
+    assert set(checksums) == {"nyx_p2p_v1_decode_varint.s", "nyx_p2p_v1_encode_varint.s"}
+    assert checksums[ASSEMBLY.name] == digest
     return digest
 
 

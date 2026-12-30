@@ -14,7 +14,8 @@ def main() -> None:
     source = (ROOT / "asm/x86-64/Libp2pAsm/X64/Varint/Axioms.lean").read_text()
     marker = "\n\nopen Lean in\nrun_cmd do\n"
     assert source.count(marker) == 1
-    for namespace in ("Libp2pAsm.X64.Varint", "CodecAsm.Spec.Codec"):
+    for namespace in ("Libp2pAsm.X64.Varint", "Libp2pAsm.X64.Varint.Encode",
+                      "CodecAsm.Spec.Codec", "CodecAsm.Refinement.Codec"):
         with tempfile.TemporaryDirectory(prefix="p2p-varint-audit-") as temporary:
             for name, declaration in MUTATIONS.items():
                 insertion = f"\n\nnamespace {namespace}\n{declaration}\nend {namespace}"

@@ -19,7 +19,7 @@ jobs:
           build: false
           test: false
       - name: Check total machine refinement and axiom allowlist
-        run: lake build P2pX64 emit-p2p p2p-varint-oracle
+        run: lake build P2pX64 emit-p2p p2p-varint-oracle emit-p2p-encode p2p-varint-encode-oracle
       - name: Check private and definition audit negative controls
         run: python3 tests/x86-64/check_varint_audit.py
       - name: Record semantics and native toolchains
@@ -29,7 +29,9 @@ jobs:
           gcc --version
           clang --version
       - name: Check deterministic emission, native differential, ABI and guard pages
-        run: python3 tests/x86-64/check_varint.py
+        run: |
+          python3 tests/x86-64/check_varint.py
+          python3 tests/x86-64/check_varint_encode.py
       - uses: actions/upload-artifact@v4
         with:
           name: p2p-varint-evidence
@@ -37,5 +39,7 @@ jobs:
           include-hidden-files: true
           path: |
             .lake/build/native/p2p-varint/report.json
+            .lake/build/native/p2p-varint-encode/report.json
             asm/x86-64/generated/nyx_p2p_v1_decode_varint.s
+            asm/x86-64/generated/nyx_p2p_v1_encode_varint.s
             asm/x86-64/generated/P2P_SHA256SUMS

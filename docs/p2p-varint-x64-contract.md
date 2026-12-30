@@ -121,8 +121,9 @@ unchanged WOOF checksum file. `p2p-varint-oracle` directly evaluates the
 codec specification, with no assembly implementation in its import graph.
 
 The audit includes private declarations, definitions and instances in
-`Libp2pAsm.X64` and the imported `CodecAsm.Spec.Codec`; eight negative
-controls must reject the existing test mutations. Native comparison
+`Libp2pAsm.X64`, the imported `CodecAsm.Spec.Codec` and `CodecAsm.Refinement.Codec`;
+sixteen negative controls cover decoder, encoder, specification and refinement
+namespaces and must reject the existing test mutations. Native comparison
 checks every one- and two-byte input, each possible byte at each width,
 truncated and nonminimal prefixes, power-of-two boundaries, maximum u64,
 suffixes and seeded random mutations. Both compilers check results,
@@ -135,3 +136,6 @@ uploaded by `.github/workflows/p2p-x64.yml`. Existing repository and WOOF
 workflows remain active. No consensus-spec vectors or policy exclusions
 are added. Verity vendors only the assembly and header with this producer
 commit and their SHA-256 values, using a `cc` build with no Lean dependency.
+
+The [encoder leaf](p2p-varint-encode-x64-contract.md) shares this audit and checksum
+manifest. It has its own specification oracle, native corpus and procedure proof.

@@ -119,3 +119,11 @@ root = "EmitP2pMain"
 [[lean_exe]]
 name = "p2p-varint-oracle"
 root = "Tests.Varint.Oracle"
+
+[[lean_exe]]
+name = "emit-p2p-encode"
+root = "EmitP2pEncodeMain"
+
+[[lean_exe]]
+name = "p2p-varint-encode-oracle"
+root = "Tests.Varint.EncodeOracle"
