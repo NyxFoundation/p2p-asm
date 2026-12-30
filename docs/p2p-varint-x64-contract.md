@@ -112,12 +112,15 @@ With the pinned Lean toolchain, GCC, Clang and Python 3 on Linux x86-64:
 ```sh
 lake build P2pX64 emit-p2p p2p-varint-oracle
 python3 tests/x86-64/check_varint_audit.py
+python3 tests/x86-64/check_p2p_inventory.py
 python3 tests/x86-64/check_varint.py
 ```
 
 `emit-p2p` emits every instruction from the same `Program` that the theorem
 uses. `P2P_SHA256SUMS` checks the committed artifact independently of the
-unchanged WOOF checksum file. `p2p-varint-oracle` directly evaluates the
+unchanged WOOF checksum file. The expected assembly list comes from the
+`Varint.Exports.entries` registry shared by both emitters. Inventory checks
+reject missing and unregistered artifacts and exercise both negative cases. `p2p-varint-oracle` directly evaluates the
 codec specification, with no assembly implementation in its import graph.
 
 The audit includes private declarations, definitions and instances in
@@ -125,7 +128,11 @@ The audit includes private declarations, definitions and instances in
 sixteen admission controls cover decoder, encoder, specification and refinement
 namespaces, and four additional controls delete or weaken the two final machine
 theorems. The audit independently spells out both complete expected types;
-an added validity/success assumption is rejected. Native comparison
+an added validity/success assumption is rejected. Two more controls empty the
+shared SysV call and caller-frame predicates. Both final theorems are applied
+to concrete nonempty calls with fully constructed memory/register/layout
+premises; the empty-predicate controls recompile those witnesses against the
+changed definitions. Native comparison
 checks every one- and two-byte input, each possible byte at each width,
 truncated and nonminimal prefixes, power-of-two boundaries, maximum u64,
 suffixes and seeded random mutations. Both compilers check results,

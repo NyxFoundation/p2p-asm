@@ -1,10 +1,14 @@
 import Libp2pAsm.X64.Varint.Correctness
 import Libp2pAsm.X64.Varint.Bounds
 import Libp2pAsm.X64.Varint.Encode.Correctness
+import Libp2pAsm.X64.Varint.Concrete
+import Libp2pAsm.X64.Varint.Exports
 
 open Kraken (WellFormedLayout)
 open Kraken.X64 Kraken.X64.Stack Kraken.X64.SysV Std.ExtHashMap
 open Libp2pAsm.X64 Libp2pAsm.X64.Varint
+
+set_option maxRecDepth 8192
 
 -- State each published Program's complete contract independently. A theorem
 -- with a new success/validity assumption cannot satisfy this type.
@@ -35,6 +39,30 @@ example [WellFormedLayout Encode.program]
         t.regs.rax = 0) :=
   Encode.encodeVarint_spec C B p ra R hC hB
 end
+
+-- Constructed nonempty calls and layouts rule out vacuous shared preconditions.
+section
+open Concrete
+local notation "decodeExe" => Kraken.Program.toExecutable program
+local notation "encodeExe" => Kraken.Program.toExecutable Encode.program
+
+example : Eventually (step1 decodeExe)
+    (fun st => st.pc = 32768 ∧ st.data.regs.rax.toBitVec = 0#64)
+    ⟨state decodeContext decodeInput [], (decodeExe).addrOf 0⟩ := by
+  refine eventually_weaken _ _ _ _ ?_ ((decodeVarint_spec decodeContext decodeInput 16#64 32768
+    (callerFrame decodeInput) (by decide) (by decide)) _ ⟨decode_call, state_argument _ _ _⟩)
+  rintro st ⟨pc, _, status⟩
+  exact ⟨pc, status.trans (by decide)⟩
+
+example : Eventually (step1 encodeExe)
+    (fun st => st.pc = 32768 ∧ st.data.regs.rax = 0)
+    ⟨state encodeContext encodeBuffer [], (encodeExe).addrOf 0⟩ := by
+  refine eventually_weaken _ _ _ _ ?_ ((Encode.encodeVarint_spec encodeContext encodeBuffer 16#64 32768
+    (callerFrame encodeBuffer) (by decide) (by decide)) _ ⟨encode_call, state_argument _ _ _⟩)
+  rintro st ⟨pc, bytes, _, _, _, _, status⟩
+  exact ⟨pc, status⟩
+end
+
 
 open Lean in
 run_cmd do

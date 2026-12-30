@@ -30,6 +30,7 @@ jobs:
           clang --version
       - name: Check deterministic emission, native differential, ABI and guard pages
         run: |
+          python3 tests/x86-64/check_p2p_inventory.py
           python3 tests/x86-64/check_varint.py
           python3 tests/x86-64/check_varint_encode.py
       - uses: actions/upload-artifact@v4

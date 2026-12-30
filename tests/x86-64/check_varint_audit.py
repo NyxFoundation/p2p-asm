@@ -7,6 +7,7 @@ import tempfile
 
 from check_axiom_audit import MUTATIONS
 from check_varint_contracts import check_contracts
+from check_varint_witnesses import check_witnesses
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -31,6 +32,7 @@ def main() -> None:
                 assert expected in output and "auditHole" in output, output
                 print(f"Varint audit rejected {namespace}: {name}")
     check_contracts()
+    check_witnesses()
 
 
 if __name__ == "__main__":

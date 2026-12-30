@@ -87,15 +87,21 @@ network length prefixes are public and encoding length is value-dependent.
 
 The declaration-wide audit covers private declarations, definitions,
 instances and the imported codec specification/refinement helpers.
-Twenty negative controls must reject private axioms and proof holes
+Twenty-two negative controls must reject private axioms and proof holes
 hidden behind theorem, definition and instance mutations, plus deletion and
-weakening of both public machine contracts. The audit independently spells
+weakening of both public machine contracts and empty SysV call/caller-frame
+predicates. The audit independently spells
 out each complete expected theorem type, including total execution on every
 input, exact result/context bytes, memory preservation and SysV return.
 The existing `#print axioms` already detected a missing final theorem;
 the type witnesses additionally detect an impossible added assumption.
 Mutated theorem modules must compile in isolated artifact overlays before
-the unchanged audit is required to reject them.
+the unchanged audit is required to reject them. Concrete nonempty decoder and
+encoder calls construct actual memory, layout, return cell and register states,
+then apply both final theorems. Empty-predicate controls recompile those
+constructions against changed definitions rather than trusting cached witnesses.
+The synthetic layout witnesses model satisfiability; native layout evidence
+remains the separate toolchain and hardware tests.
 No `sorry` or new axioms are accepted.
 
 ## Native checks and CI
@@ -103,14 +109,18 @@ No `sorry` or new axioms are accepted.
 On Linux x86-64 with the pinned Lean toolchain, GCC, Clang and Python 3:
 
 ```sh
-lake build P2pX64 emit-p2p-encode p2p-varint-encode-oracle
+lake build P2pX64 emit-p2p emit-p2p-encode p2p-varint-encode-oracle
 python3 tests/x86-64/check_varint_audit.py
+python3 tests/x86-64/check_p2p_inventory.py
 python3 tests/x86-64/check_varint_encode.py
 ```
 
 `emit-p2p-encode` prints the same `Program` proved by `encodeVarint_spec`.
 The committed assembly is checked against deterministic emission and
-`P2P_SHA256SUMS`. The independent Python oracle computes width first;
+`P2P_SHA256SUMS`. The expected artifact list comes from the shared
+`Varint.Exports.entries` registry used by both emitters, not from generated
+files. Missing and unregistered assembly files are rejected, with two inventory
+negative controls. The independent Python oracle computes width first;
 the Lean oracle evaluates the pinned codec loop without assembly imports.
 GCC and Clang each pass 103,725 value cases, covering all 16-bit values,
 every bit/width boundary, high-bit patterns, maximum u64 and seeded random
