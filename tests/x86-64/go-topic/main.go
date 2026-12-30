@@ -45,7 +45,18 @@ func decode(schema protoreflect.MessageDescriptor, data []byte) (int, []byte) {
 	return 0, message.Get(field).Bytes()
 }
 
+func encode(schema protoreflect.MessageDescriptor, data []byte) (int, []byte, error) {
+	message := dynamicpb.NewMessage(schema)
+	message.Set(schema.Fields().ByNumber(1), protoreflect.ValueOfBytes(data))
+	wire, err := (proto.MarshalOptions{Deterministic: true}).Marshal(message)
+	return 0, wire, err
+}
+
 func run() error {
+	encoding := len(os.Args) == 2 && os.Args[1] == "encode"
+	if len(os.Args) > 1 && !encoding {
+		return fmt.Errorf("usage: go-topic [encode]")
+	}
 	schema, err := descriptor()
 	if err != nil {
 		return err
@@ -63,6 +74,12 @@ func run() error {
 			return err
 		}
 		status, topic := decode(schema, data)
+		if encoding {
+			status, topic, err = encode(schema, data)
+			if err != nil {
+				return err
+			}
+		}
 		if _, err := fmt.Fprintf(output, "%d %x\n", status, topic); err != nil {
 			return err
 		}

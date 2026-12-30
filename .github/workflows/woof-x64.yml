@@ -19,7 +19,7 @@ jobs:
           build: false
           test: false
       - name: Check machine proofs, refinement, and axiom allowlist
-        run: lake build WoofX64 emit-woof woof-x64-vectors woof-topic-oracle
+        run: lake build WoofX64 emit-woof woof-x64-vectors woof-topic-oracle woof-topic-encode-oracle
       - name: Reject private and definition axiom audit regressions
         run: python3 tests/x86-64/check_axiom_audit.py
       - name: Record the trusted toolchain and semantics pin
@@ -38,6 +38,8 @@ jobs:
           cache-dependency-path: tests/x86-64/go-topic/go.sum
       - name: Compare subscriptions with official Go protobuf
         run: python3 tests/x86-64/check_go_topic.py
+      - name: Verify topic encoding, Go protobuf, rejection, and guarded memory
+        run: python3 tests/x86-64/check_encode_topic.py
       - uses: actions/upload-artifact@v4
         with:
           name: woof-x64-evidence
@@ -47,6 +49,8 @@ jobs:
             .lake/build/native/woof-x64/report.json
             .lake/build/native/woof-x64/topic-report.json
             .lake/build/native/woof-x64/topic-go-report.json
+            .lake/build/native/woof-x64/topic-encode-report.json
             asm/x86-64/generated/nyx_woof_v1_compute_proof_chunks.s
             asm/x86-64/generated/nyx_woof_v1_decode_topic_subscription.s
+            asm/x86-64/generated/nyx_woof_v1_encode_topic_subscription.s
             asm/x86-64/generated/SHA256SUMS

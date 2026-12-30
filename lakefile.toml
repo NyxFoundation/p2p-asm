@@ -53,7 +53,7 @@ name = "Tests"
 [[lean_lib]]
 name = "WoofX64"
 srcDir = "asm/x86-64"
-roots = ["Libp2pAsm.X64.Woof.ProofChunks.Axioms", "Libp2pAsm.X64.Woof.TopicSubscription.Axioms"]
+roots = ["Libp2pAsm.X64.Woof.ProofChunks.Axioms", "Libp2pAsm.X64.Woof.TopicSubscription.Axioms", "Libp2pAsm.X64.Woof.TopicEncoding.Axioms"]
 globs = ["Libp2pAsm.X64.*"]
 
 [[lean_exe]]
@@ -67,6 +67,10 @@ root = "Tests.Woof.X64Vectors"
 [[lean_exe]]
 name = "woof-topic-oracle"
 root = "Tests.Woof.TopicOracle"
+
+[[lean_exe]]
+name = "woof-topic-encode-oracle"
+root = "Tests.Woof.TopicEncodeOracle"
 
 [[lean_exe]]
 name = "libp2p-asm-tests"
