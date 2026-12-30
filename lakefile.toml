@@ -105,3 +105,17 @@ root = "Tests.Waggle.WireProbe"
 [[lean_exe]]
 name = "waggle-loopback-tests"
 root = "Tests.Waggle.Loopback"
+
+[[lean_lib]]
+name = "P2pX64"
+srcDir = "asm/x86-64"
+roots = ["Libp2pAsm.X64.Varint.Axioms"]
+globs = ["Libp2pAsm.X64.Varint.*"]
+
+[[lean_exe]]
+name = "emit-p2p"
+root = "EmitP2pMain"
+
+[[lean_exe]]
+name = "p2p-varint-oracle"
+root = "Tests.Varint.Oracle"

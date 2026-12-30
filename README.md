@@ -41,6 +41,19 @@ varint、buffer resolver、時計判定、protobuf uint64、DER headerには全�
 
 ## 開発時の実行
 
+### Non-PQ Linux x86-64 leaf
+
+The independently built `P2pX64` target proves the u64 LEB128 decoder used by
+Verity req/resp. See the [contract and native test procedure](docs/p2p-varint-x64-contract.md).
+Its import graph excludes WOOF/Waggle; Rust still owns the networking runtime.
+The checked assembly is `asm/x86-64/generated/nyx_p2p_v1_decode_varint.s`.
+
+```sh
+lake build P2pX64 emit-p2p p2p-varint-oracle
+python3 tests/x86-64/check_varint_audit.py
+python3 tests/x86-64/check_varint.py
+```
+
 Lean/Elanを導入した環境で、固定した `lean-toolchain` を使用します。
 
 ```sh
