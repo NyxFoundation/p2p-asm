@@ -1,6 +1,6 @@
 ---
 title: Non-PQ u64 varint x86-64 contract
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 tags:
   - networking
   - x86-64
@@ -122,8 +122,10 @@ codec specification, with no assembly implementation in its import graph.
 
 The audit includes private declarations, definitions and instances in
 `Libp2pAsm.X64`, the imported `CodecAsm.Spec.Codec` and `CodecAsm.Refinement.Codec`;
-sixteen negative controls cover decoder, encoder, specification and refinement
-namespaces and must reject the existing test mutations. Native comparison
+sixteen admission controls cover decoder, encoder, specification and refinement
+namespaces, and four additional controls delete or weaken the two final machine
+theorems. The audit independently spells out both complete expected types;
+an added validity/success assumption is rejected. Native comparison
 checks every one- and two-byte input, each possible byte at each width,
 truncated and nonminimal prefixes, power-of-two boundaries, maximum u64,
 suffixes and seeded random mutations. Both compilers check results,

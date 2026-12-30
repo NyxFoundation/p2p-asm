@@ -87,8 +87,15 @@ network length prefixes are public and encoding length is value-dependent.
 
 The declaration-wide audit covers private declarations, definitions,
 instances and the imported codec specification/refinement helpers.
-Sixteen negative controls must reject private axioms and proof holes
-hidden behind the existing theorem, definition and instance mutations.
+Twenty negative controls must reject private axioms and proof holes
+hidden behind theorem, definition and instance mutations, plus deletion and
+weakening of both public machine contracts. The audit independently spells
+out each complete expected theorem type, including total execution on every
+input, exact result/context bytes, memory preservation and SysV return.
+The existing `#print axioms` already detected a missing final theorem;
+the type witnesses additionally detect an impossible added assumption.
+Mutated theorem modules must compile in isolated artifact overlays before
+the unchanged audit is required to reject them.
 No `sorry` or new axioms are accepted.
 
 ## Native checks and CI

@@ -2,6 +2,40 @@ import Libp2pAsm.X64.Varint.Correctness
 import Libp2pAsm.X64.Varint.Bounds
 import Libp2pAsm.X64.Varint.Encode.Correctness
 
+open Kraken (WellFormedLayout)
+open Kraken.X64 Kraken.X64.Stack Kraken.X64.SysV Std.ExtHashMap
+open Libp2pAsm.X64 Libp2pAsm.X64.Varint
+
+-- State each published Program's complete contract independently. A theorem
+-- with a new success/validity assumption cannot satisfy this type.
+section
+local notation "decodeExe" => Kraken.Program.toExecutable program
+local notation "encodeExe" => Kraken.Program.toExecutable Encode.program
+
+example [WellFormedLayout program] (C B : List UInt8) (p : BitVec 64) (ra : Int64)
+    (R : Mem 64 → Prop) (hC : C.length = 256) (hB : B.length = (qwordAt C 11).toNat) :
+    (decodeExe).ProcSpec ((decodeExe).addrOf 0) ra
+      (fun s => SysV.Call 0 (Eq (C.At p) ⋆ (Eq (B.At (qwordAt C 10)) ⋆ R)) ra s ∧
+        s.regs.rdi.toBitVec = p)
+      (fun s t => SysV.Ret 0
+        (Eq ((resultContext C B).At p) ⋆ (Eq (B.At (qwordAt C 10)) ⋆ R)) ra s t ∧
+        t.regs.rax.toBitVec = .ofNat 64 (result B).1) :=
+  decodeVarint_spec C B p ra R hC hB
+
+example [WellFormedLayout Encode.program]
+    (C B : List UInt8) (p : BitVec 64) (ra : Int64)
+    (R : Mem 64 → Prop) (hC : C.length = 256) (hB : B.length = 10) :
+    (encodeExe).ProcSpec ((encodeExe).addrOf 0) ra
+      (fun s => SysV.Call 0 (Eq (C.At p) ⋆ (Eq (B.At (qwordAt C 11)) ⋆ R)) ra s ∧
+        s.regs.rdi.toBitVec = p)
+      (fun s t => ∃ bytes, Encode.encode (qwordAt C 10) = .ok bytes ∧
+        0 < bytes.length ∧ bytes.length ≤ 10 ∧
+        SysV.Ret 0 (Eq ((Encode.resultContext C bytes.length).At p) ⋆
+          (Eq ((bytes ++ B.drop bytes.length).At (qwordAt C 11)) ⋆ R)) ra s t ∧
+        t.regs.rax = 0) :=
+  Encode.encodeVarint_spec C B p ra R hC hB
+end
+
 open Lean in
 run_cmd do
   let allowed := [`propext, `Quot.sound, `Classical.choice]
