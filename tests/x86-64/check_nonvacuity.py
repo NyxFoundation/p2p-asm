@@ -43,6 +43,21 @@ def mutate(source: str, command: str) -> str:
 """ + source[stop:]
 
 
+def mutate_rejection(source: str) -> str:
+    """Leave successful callers inhabited; erase only ABI-rejected callers."""
+    assert source.count("  else R\n") == 1
+    source = source.replace("  else R\n", "  else fun _ => False\n")
+    start = source.index("  · rw [ite_eq_right hz] at hpc")
+    stop = source.index("\nend\nend", start)
+    return source[:start] + """  · exfalso
+    simp only [dataFrame, hz, ↓reduceIte] at hcall
+    obtain ⟨_, _, _, _, _, h1⟩ := hcall.2.2
+    obtain ⟨_, _, _, _, _, h2⟩ := h1
+    obtain ⟨_, _, _, _, _, h3⟩ := h2
+    exact h3
+""" + source[stop:]
+
+
 def compile_fixture(path: Path, source: str, success: bool) -> None:
     path.write_text(source)
     result = subprocess.run(["lake", "env", "lean", str(path)], cwd=ROOT,
@@ -74,7 +89,31 @@ def check_decoder(directory: Path, command: str) -> None:
     print(f"{unit}: unchanged type pins accept vacuity; concrete execution rejects it")
 
 
+def check_rejection(directory: Path, command: str) -> None:
+    namespace = f"Libp2pAsm.X64.Woof.{directory.name}"
+    proof = mutate_rejection((directory / "Correctness.lean").read_text())
+    refinement = (directory / "Refinement.lean").read_text()
+    witness = (directory / "Nonvacuity.lean").read_text()
+    audit = (directory / "Axioms.lean").read_text()
+    pins = audit_block(audit, directory.name, command + "_spec") + audit_block(audit, directory.name, "end_to_end")
+    replaced = {namespace + ".Correctness", namespace + ".Refinement"}
+    with tempfile.TemporaryDirectory(prefix="woof-reject-nonvacuity-") as temporary:
+        path = Path(temporary) / "Check.lean"
+        compile_fixture(path, combine([proof, refinement, pins], replaced), True)
+        source = combine([proof, refinement, witness, pins], replaced)
+        path.write_text(source + f"\n#print axioms {namespace}.Nonvacuity.pre1\n")
+        result = subprocess.run(["lake", "env", "lean", str(path)], cwd=ROOT,
+                                capture_output=True, text=True, check=False)
+        output = result.stdout + result.stderr
+        assert result.returncode != 0, "vacuous rejection branch passed"
+        marker = f"'{namespace}.Nonvacuity.pre1' depends on axioms:"
+        assert marker in output, output
+        assert "sorryAx" in output.split(marker, 1)[1].split("]", 1)[0], output
+    print(f"{directory.name}: ABI-rejection-only vacuity is rejected by its concrete caller")
+
+
 if __name__ == "__main__":
     for unit, command in [("TopicSubscription", "decodeTopicSubscription"),
                           ("ObjectDecoding", "decodeObjectPieces")]:
         check_decoder(ROOT / "asm/x86-64/Libp2pAsm/X64/Woof" / unit, command)
+        check_rejection(ROOT / "asm/x86-64/Libp2pAsm/X64/Woof" / unit, command)

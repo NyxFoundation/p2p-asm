@@ -20,8 +20,8 @@ The unchanged guards reject invalid geometry/capacity before touching payloads.
 `BulkCopy.exec` proves termination for every input length below 2^64, exact output,
 source/frame preservation and the existing `Kept` ABI obligations. Both existing
 `copy_exec` theorems instantiate this generic result with kernel-checked Program
-layouts. Their public final theorem types, rejection guarantees, round trips,
-nonvacuity witnesses and axiom audits are unchanged. The caller-saved XMM0 register
+layouts. Their public final theorem types, rejection guarantees and round trips
+are unchanged. The caller-saved XMM0 register
 is used as the transfer temporary. Empty inputs perform no payload access.
 
 The generic vector memory lemmas are imported from the pinned dependency
@@ -43,3 +43,12 @@ Native differential/ABI tests cover all short lengths, 128-byte boundaries,
 unaligned data, aliased read-only ObjectPieces fields, exact page-end buffers,
 empty inputs, and every existing rejection class. Guard-page cases explicitly
 include 15/16/17, 111/112/113 and 127/128/129 byte boundaries.
+
+The decoder nonvacuity audits now apply each final theorem to an ABI-rejected
+caller and a parser-rejected caller as well as a successful caller. The parser
+rejection keeps the caller's output in the preserved frame. A negative control
+changes only the ABI-rejection branch of `dataFrame` to `False`: the unchanged
+theorem-type pins still accept it, but the concrete rejected caller fails.
+These examples guard against empty preconditions; they are not substitutes for
+the all-input correctness theorems or a proof that every helper definition is
+immune to arbitrary edits.
