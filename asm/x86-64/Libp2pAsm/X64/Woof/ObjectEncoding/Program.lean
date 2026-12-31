@@ -1,6 +1,6 @@
 module
 
-public import Libp2pAsm.X64.Woof.ProofChunks.Program
+public import Libp2pAsm.X64.Woof.BulkCopy.Program
 
 /-! Validate all three input ranges before publishing a canonical protobuf body. -/
 
@@ -169,8 +169,8 @@ def writePrefix : Program :=
 
 def payload : Program :=
   [mark "copy",
-   ins (.test (.reg .rsi) (.reg .rsi)),
-   branch .z "field_done",
+   jump "bulk",
+   mark "byte",
    ins (.movzx (w' := .W8) (.reg .r10) (.mem (at_ .r9 0))),
    byte (.mov (.mem (at_ .rdx 0)) (.reg (.low .r10 .W8))),
    ins (.inc (.reg .r9)),
@@ -235,6 +235,6 @@ def program : Program := [.label symbol] ++ checkHeader ++
   rejectLength ++
   rejectCapacity ++
   rejectGeometry ++
-  epilogue
+  epilogue ++ BulkCopy.code label "field_done"
 
 end Libp2pAsm.X64.Woof.ObjectEncoding

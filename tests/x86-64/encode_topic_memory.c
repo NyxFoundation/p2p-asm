@@ -72,10 +72,11 @@ int main(void) {
     const long raw_page = sysconf(_SC_PAGESIZE);
     assert(raw_page >= 4096);
     const size_t page = (size_t)raw_page;
-    const size_t lengths[] = {0, 1, 2, 126, 127, 128, 129, 255, 256, 1024, 4093};
+    const size_t lengths[] = {0, 1, 2, 15, 16, 17, 31, 32, 33, 111, 112, 113, 126, 127, 128, 129, 143, 144, 145, 255, 256, 257, 1024, 4093};
     for (size_t i = 0; i < sizeof(lengths) / sizeof(lengths[0]); ++i)
         exact_extent(page, lengths[i]);
     inaccessible_rejection(page);
-    puts("{\"guarded_success_cases\":11,\"inaccessible_rejection_cases\":2}");
+    printf("{\"guarded_success_cases\":%zu,\"inaccessible_rejection_cases\":2}\n",
+           sizeof(lengths) / sizeof(lengths[0]));
     return 0;
 }
