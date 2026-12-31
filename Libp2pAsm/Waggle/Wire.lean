@@ -1,5 +1,6 @@
 import Std
 import Libp2pAsm.Waggle.Types
+import Libp2pAsm.Waggle.Subscription
 import CodecAsm.Spec.Codec.ProtobufVarint
 
 /-! Waggle v1 protobuf wire format (libp2p/specs #732 draft):
@@ -17,9 +18,9 @@ message ObjectPieces {
 ```
 
 Field numbers with wire type 2 (length-delimited); uint32 varint lengths;
-fields encoded in field order on the send side. The decoder accepts one
-occurrence of each present field in any order, rejects unknown or
-duplicated fields, and requires the `required` field. -/
+fields encoded in field order on the send side. Subscription decoding follows
+protobuf unknown-field and last-value rules. The older ObjectPieces decoder
+below still has its original narrower field policy. -/
 
 namespace Libp2pAsm.Waggle
 
@@ -75,13 +76,8 @@ def fieldOf (fields : List (Nat × List UInt8)) (number : Nat) : List (List UInt
 def encodeTopicSubscription (s : TopicSubscription) : List UInt8 :=
   field 1 s.topicID
 
-def decodeTopicSubscription (bytes : List UInt8) : Option TopicSubscription := do
-  let fields := splitFields bytes
-  if isMalformed fields || fields.any (fun f => f.1 != 1) then none else
-  let topics := fieldOf fields 1
-  match topics with
-  | [topicID] => some { topicID := topicID }
-  | _ => none
+def decodeTopicSubscription (bytes : List UInt8) : Option TopicSubscription :=
+  (Subscription.decode bytes).toOption.map fun span => { topicID := span.read bytes }
 
 -- ObjectPieces ----------------------------------------------------------------
 
