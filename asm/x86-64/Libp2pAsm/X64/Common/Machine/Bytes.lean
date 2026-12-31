@@ -9,7 +9,7 @@ namespace Libp2pAsm.X64
 open Kraken (WellFormedLayout)
 open Std.ExtHashMap
 
-def ByteRest (B : List UInt8) (p : BitVec 64) (j : Nat) (R : Mem 64 → Prop) :
+@[expose] def ByteRest (B : List UInt8) (p : BitVec 64) (j : Nat) (R : Mem 64 → Prop) :
     Mem 64 → Prop :=
   Eq ((B.take j).At p) ⋆ (Eq ((B.drop (j + 1)).At (p + BitVec.ofNat 64 j + 1#64)) ⋆ R)
 
