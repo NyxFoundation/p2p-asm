@@ -123,7 +123,7 @@ int main(void) {
     const long raw_page = sysconf(_SC_PAGESIZE);
     assert(raw_page >= 4096);
     const size_t page = (size_t)raw_page;
-    const size_t lengths[] = {0, 1, 2, 126, 127, 128, 129, 255, 256, 1024, 1362};
+    const size_t lengths[] = {0, 1, 2, 15, 16, 17, 31, 32, 33, 111, 112, 113, 126, 127, 128, 129, 143, 144, 145, 255, 256, 257, 1024, 1362};
     unsigned count = 0;
     for (unsigned i = 0; i < sizeof(lengths) / sizeof(lengths[0]); ++i) {
         for (unsigned mask = 0; mask < 4; ++mask) {

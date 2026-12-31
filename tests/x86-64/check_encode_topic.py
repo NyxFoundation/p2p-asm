@@ -109,6 +109,7 @@ def guard_pages(compiler: str, directory: Path) -> dict:
 
 def negative_controls(directory: Path) -> list[str]:
     mutations = {
+        "wrong-vector-source": ("movdqu 112(%r9), %xmm0", "movdqu 96(%r9), %xmm0"),
         "wrong-topic-tag": ("movb $10", "movb $18"),
         "wrong-continuation-bit": ("orq $128", "orq $64"),
         "clobbered-saved-register": ("nyx_woof_v1_encode_topic_subscription:\n",
@@ -123,7 +124,7 @@ def negative_controls(directory: Path) -> list[str]:
         target.mkdir()
         call = native(compile_library("gcc", mutant, target))
         detected = False
-        for data in (b"", b"ok", b"x" * 128):
+        for data in (b"", b"ok", b"x" * 128, bytes(range(256))):
             try:
                 assert invoke(call, data) == (0, topic(data))
             except AssertionError:

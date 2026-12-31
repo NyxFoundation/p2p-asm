@@ -1,6 +1,6 @@
 module
 
-public import Libp2pAsm.X64.Woof.ProofChunks.Program
+public import Libp2pAsm.X64.Woof.BulkCopy.Program
 
 /-! A leaf encoder: validate the complete extent before writing any byte. -/
 
@@ -49,7 +49,7 @@ def writePrefix : Program :=
    ins (.inc (.reg .rdx))]
 
 def payload : Program :=
-  [mark "copy", ins (.test (.reg .rsi) (.reg .rsi)), branch .z "success",
+  [mark "copy", jump "bulk", mark "byte",
    ins (.movzx (w' := .W8) (.reg .r10) (.mem (at_ .r9 0))),
    byte (.mov (.mem (at_ .rdx 0)) (.reg (.low .r10 .W8))),
    ins (.inc (.reg .r9)), ins (.inc (.reg .rdx)), ins (.dec (.reg .rsi)), jump "copy",
@@ -68,6 +68,7 @@ def epilogue : Program :=
    ins (.mov (.mem (at_ .rdi 96)) (.reg .r8)), ins .ret]
 
 def program : Program := [.label symbol] ++ header ++ geometry ++ writePrefix ++ payload ++
-  reject "value" 2 ++ reject "length" 1 ++ reject "capacity" 5 ++ reject "geometry" 4 ++ epilogue
+  reject "value" 2 ++ reject "length" 1 ++ reject "capacity" 5 ++ reject "geometry" 4 ++ epilogue ++
+  BulkCopy.code label "success"
 
 end Libp2pAsm.X64.Woof.TopicEncoding
