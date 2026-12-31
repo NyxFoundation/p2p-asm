@@ -1,6 +1,7 @@
 import Std
 import Tests.Waggle.State
 import Tests.Waggle.PqSizes
+import Tests.Waggle.Objects
 import Libp2pAsm.Waggle.Types
 import Libp2pAsm.Waggle.Wire
 import Libp2pAsm.Woof.Types
@@ -187,6 +188,7 @@ def fixtures : String :=
 -- Suite ----------------------------------------------------------------------
 
 private def specSuite : IO Unit := do
+  Tests.Waggle.Objects.run
   check "should use the protocol ID from libp2p/specs#732 at 9328b68"
     (protocolId == "/waggle/1.0".toUTF8.data.toList)
   check "S-1a: protobuf TopicSubscription roundtrip"
@@ -198,9 +200,11 @@ private def specSuite : IO Unit := do
         some { topicID := [] } &&
       (decodeTopicSubscription [10, 128, 128, 128, 128, 16]).isNone &&
       (decodeTopicSubscription [138, 128, 128, 128, 16, 0]).isNone)
-  check "S-1a: protobuf rejects unknown, duplicated and malformed fields"
-    (((decodeObjectPieces (field 2 (fixture 8 8) ++ field 2 (fixture 9 8))).isNone &&
-      (decodeObjectPieces (field 2 (fixture 8 8) ++ field 5 (fixture 9 4))).isNone &&
+  check "should select the last object, skip unknown fields, and require object presence"
+    ((decodeObjectPieces (field 2 (fixture 8 8) ++ field 2 (fixture 9 8)) ==
+        some { objectID := fixture 9 8 } &&
+      decodeObjectPieces (field 2 (fixture 8 8) ++ field 5 (fixture 9 4)) ==
+        some { objectID := fixture 8 8 } &&
       (decodeObjectPieces (field 3 (fixture 8 8))).isNone) &&
      subscriptionCase (fixture 10 8))
   check "S-1b: AggregateID SSZ roundtrip (48 bytes)"

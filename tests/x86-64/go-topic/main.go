@@ -53,9 +53,12 @@ func encode(schema protoreflect.MessageDescriptor, data []byte) (int, []byte, er
 }
 
 func run() error {
+	if len(os.Args) == 2 && (os.Args[1] == "objects-decode" || os.Args[1] == "objects-encode") {
+		return runObjects(os.Args[1] == "objects-encode")
+	}
 	encoding := len(os.Args) == 2 && os.Args[1] == "encode"
 	if len(os.Args) > 1 && !encoding {
-		return fmt.Errorf("usage: go-topic [encode]")
+		return fmt.Errorf("usage: go-topic [encode|objects-decode|objects-encode]")
 	}
 	schema, err := descriptor()
 	if err != nil {
