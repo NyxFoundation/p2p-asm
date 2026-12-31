@@ -1,0 +1,41 @@
+name: WOOF x86-64
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  proof-and-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Check machine proofs, refinement, and axiom allowlist
+        run: lake build WoofX64 emit-woof woof-x64-vectors
+      - name: Reject private and definition axiom audit regressions
+        run: python3 tests/x86-64/check_axiom_audit.py
+      - name: Record the trusted toolchain and semantics pin
+        run: |
+          lake env lean --version
+          git -C .lake/packages/Kraken rev-parse HEAD
+          gcc --version
+          clang --version
+      - name: Verify regeneration, checksum, native differential, and ABI
+        run: python3 tests/x86-64/check.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: woof-x64-evidence
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            .lake/build/native/woof-x64/report.json
+            asm/x86-64/generated/nyx_woof_v1_compute_proof_chunks.s
+            asm/x86-64/generated/SHA256SUMS

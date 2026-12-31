@@ -50,6 +50,20 @@ globs = ["Libp2pAsm.Asm.Waggle.*", "Libp2pAsm.Asm.Woof.*"]
 [[lean_lib]]
 name = "Tests"
 
+[[lean_lib]]
+name = "WoofX64"
+srcDir = "asm/x86-64"
+roots = ["Libp2pAsm.X64.Woof.ProofChunks.Axioms"]
+globs = ["Libp2pAsm.X64.*"]
+
+[[lean_exe]]
+name = "emit-woof"
+root = "EmitWoofMain"
+
+[[lean_exe]]
+name = "woof-x64-vectors"
+root = "Tests.Woof.X64Vectors"
+
 [[lean_exe]]
 name = "libp2p-asm-tests"
 root = "Tests.Main"
